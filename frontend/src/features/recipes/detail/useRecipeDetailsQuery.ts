@@ -48,13 +48,10 @@ const RECIPE_DETAILS = gql`
   }
 ` as TypedDocumentNode<RecipeDetailsQueryData, { recipeId: string }>
 
-export function useRecipeDetailsQuery(
-  recipeId: string | undefined,
-  skip = false,
-) {
+export function useRecipeDetailsQuery(recipeId: string | undefined) {
   return useQuery(RECIPE_DETAILS, {
     variables: { recipeId: recipeId ?? '' },
     fetchPolicy: 'network-only',
-    skip: skip || !recipeId,
+    skip: !recipeId,
   })
 }

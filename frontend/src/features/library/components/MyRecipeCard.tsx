@@ -1,4 +1,5 @@
 import { Box } from '@mui/material'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { RecipeCard } from '../../../components/RecipeCard'
 import { RecipeSourceChip } from '../../../components/ui/chips/RecipeSourceChip'
@@ -7,6 +8,7 @@ import { Description } from '../../../components/ui/typography/Description'
 import { getRecipeAttributeTags } from '../../discovery/recipeTags'
 import type { MyRecipe } from '../hooks/useMyRecipesQuery'
 import { MyRecipeActionsMenu } from './MyRecipeActionsMenu'
+import { getRecipeDetailsPath } from '../../recipes/detail/RecipeDetailsRoutes'
 
 interface MyRecipeCardProps {
   recipe: MyRecipe
@@ -26,6 +28,8 @@ export function MyRecipeCard({
   onDelete,
 }: MyRecipeCardProps) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
 
   return (
     <Box>
@@ -34,7 +38,7 @@ export function MyRecipeCard({
         imageUrl={
           recipe.photoBase64 && recipe.photoContentType
             ? `data:${recipe.photoContentType};base64,${recipe.photoBase64}`
-            : recipe.imageUrl ?? ''
+            : (recipe.imageUrl ?? '')
         }
         imageAlt={recipe.title}
         tag={
@@ -47,6 +51,13 @@ export function MyRecipeCard({
         })}
         context={recipe.description}
         showSaveButton={false}
+        onOpen={() =>
+          navigate(getRecipeDetailsPath(recipe.id), {
+            state: { returnTo: pathname },
+          })
+        }
+        openLabel={t('discovery.viewRecipeTitle', { title: recipe.title })}
+        openTarget="page"
       />
       <Flex align="center" justify="space-between" gap={1} sx={{ mt: 1 }}>
         <Flex align="center" gap={1}>

@@ -4,6 +4,7 @@ import { LibraryPage } from '../library/LibraryPage'
 import { getLibraryRouteElements } from '../library/LibraryRoutes'
 import { getRecipeCreateRouteElements } from '../recipes/create/RecipeCreateRoutes'
 import { getRecipeEditRouteElements } from '../recipes/edit/RecipeEditRoutes'
+import { getRecipeDetailsRouteElements } from '../recipes/detail/RecipeDetailsRoutes'
 import { ProtectedRoute } from './ProtectedRoute'
 import { DiscoveryPage } from '../discovery/DiscoveryPage'
 import { getProfileRouteElements } from '../profile/ProfileRoutes'
@@ -34,6 +35,7 @@ export function AppRoutes() {
       />
       {getLibraryRouteElements(libraryPage)}
       {getRecipeCreateRouteElements()}
+      {getRecipeDetailsRouteElements()}
       {getRecipeEditRouteElements()}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

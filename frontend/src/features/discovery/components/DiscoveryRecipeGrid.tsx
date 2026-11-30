@@ -74,16 +74,18 @@ export function DiscoveryRecipeGrid({ recipes }: DiscoveryRecipeGridProps) {
                     })
               }
               rating={recipe.rating}
-              onOpen={() =>
-                navigate(getRecipeDetailsPath(recipe.id), {
-                  state: {
-                    returnTo: '/explore',
-                    isSaved: published && savedRecipeIds.has(recipe.id),
-                    collectionName: published
-                      ? (savedRecipeCollectionNames.get(recipe.id) ?? null)
-                      : null,
-                  },
-                })
+              onOpen={
+                published
+                  ? () =>
+                      navigate(getRecipeDetailsPath(recipe.id), {
+                        state: {
+                          returnTo: '/explore',
+                          isSaved: savedRecipeIds.has(recipe.id),
+                          collectionName:
+                            savedRecipeCollectionNames.get(recipe.id) ?? null,
+                        },
+                      })
+                  : undefined
               }
               openLabel={t('discovery.viewRecipeTitle', { title })}
               openTarget="page"

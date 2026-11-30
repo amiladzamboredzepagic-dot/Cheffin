@@ -6,6 +6,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Loading } from '../../../components/ui/feedback/Loading'
 import { InteractiveLink } from '../../../components/ui/links/InteractiveLink'
 import { SectionIntroduction } from '../../../components/ui/layout/SectionIntroduction'
+import { PageBreadcrumbs } from '../../../components/ui/navigation/PageBreadcrumbs'
 import { LIBRARY_ROUTES } from '../../library/LibraryRoutes'
 import { useMyRecipesQuery } from '../../library/hooks/useMyRecipesQuery'
 import { CreateRecipePage as Page } from '../create/RecipeCreatePage.styles'
@@ -30,6 +31,13 @@ function RecipeEditor({ recipe, returnTo }: RecipeEditorProps) {
 
   return (
     <Page aria-labelledby="edit-recipe-heading">
+      <PageBreadcrumbs
+        items={[
+          { label: t('navigation.home'), to: '/' },
+          { label: t('navigation.myLibrary'), to: returnTo },
+          { label: t('recipeCreate.editPageTitle') },
+        ]}
+      />
       <InteractiveLink
         text={t('recipeCreate.back')}
         href={returnTo}
