@@ -49,9 +49,10 @@ const PUBLIC_RECIPES = gql`
   }
 ` as TypedDocumentNode<{ publicRecipes: PublicRecipe[] }>
 
-export function usePublicRecipes() {
+export function usePublicRecipes(skip = false) {
   const { data, loading, error } = useQuery(PUBLIC_RECIPES, {
     fetchPolicy: 'network-only',
+    skip,
   })
 
   const recipes: PublishedDiscoveryRecipe[] = (data?.publicRecipes ?? []).map(
@@ -66,7 +67,7 @@ export function usePublicRecipes() {
       imageUrl:
         recipe.photoBase64 && recipe.photoContentType
           ? `data:${recipe.photoContentType};base64,${recipe.photoBase64}`
-          : recipe.imageUrl ?? '',
+          : (recipe.imageUrl ?? ''),
       meal:
         recipe.mealType === RECIPE_MEAL_TYPE.SNACK
           ? 'snacks'
