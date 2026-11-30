@@ -1,9 +1,6 @@
 import { gql, type TypedDocumentNode } from '@apollo/client'
 import { useQuery } from '@apollo/client/react'
-import type {
-  RecipeDifficulty,
-  RecipeMealType,
-} from '../recipeMetadata'
+import type { RecipeDifficulty, RecipeMealType } from '../recipeMetadata'
 
 export interface SavedPublicRecipe {
   id: string
@@ -21,6 +18,7 @@ export interface SavedPublicRecipe {
   photoContentType: string | null
   photoBase64: string | null
   collectionId: string | null
+  collectionName: string | null
 }
 
 interface MySavedRecipesQueryData {
@@ -45,6 +43,7 @@ export const MY_SAVED_RECIPES = gql`
       photoContentType
       photoBase64
       collectionId
+      collectionName
     }
   }
 ` as TypedDocumentNode<MySavedRecipesQueryData>

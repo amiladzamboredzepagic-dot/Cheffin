@@ -16,7 +16,11 @@ const REMOVE_SAVED_RECIPE = gql`
 
 export function useRemoveSavedRecipeMutation() {
   const [mutate, { loading }] = useMutation(REMOVE_SAVED_RECIPE, {
-    refetchQueries: ['MySavedRecipes', 'CollectionRecipeImages'],
+    refetchQueries: [
+      'MySavedRecipes',
+      'MySavedRecipesSummary',
+      'CollectionRecipeImages',
+    ],
     awaitRefetchQueries: true,
   })
 

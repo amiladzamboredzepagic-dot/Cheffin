@@ -10,14 +10,15 @@ const SAVE_PUBLIC_RECIPE = gql`
   mutation SavePublicRecipe($recipeId: String!, $collectionId: String) {
     savePublicRecipe(recipeId: $recipeId, collectionId: $collectionId)
   }
-` as TypedDocumentNode<
-  { savePublicRecipe: boolean },
-  SavePublicRecipeVariables
->
+` as TypedDocumentNode<{ savePublicRecipe: boolean }, SavePublicRecipeVariables>
 
 export function useSavePublicRecipeMutation() {
   const [mutate, { loading }] = useMutation(SAVE_PUBLIC_RECIPE, {
-    refetchQueries: ['MySavedRecipes', 'CollectionRecipeImages'],
+    refetchQueries: [
+      'MySavedRecipes',
+      'MySavedRecipesSummary',
+      'CollectionRecipeImages',
+    ],
     awaitRefetchQueries: true,
   })
 

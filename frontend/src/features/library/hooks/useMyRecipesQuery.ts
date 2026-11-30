@@ -47,9 +47,10 @@ const MY_RECIPES = gql`
   }
 ` as TypedDocumentNode<{ myRecipes: MyRecipe[] }>
 
-export function useMyRecipesQuery() {
+export function useMyRecipesQuery(skip = false) {
   const { data, loading, error, refetch } = useQuery(MY_RECIPES, {
     fetchPolicy: 'network-only',
+    skip,
   })
 
   return {
