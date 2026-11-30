@@ -77,6 +77,7 @@ export function DiscoveryRecipeGrid({ recipes }: DiscoveryRecipeGridProps) {
               onOpen={() =>
                 navigate(getRecipeDetailsPath(recipe.id), {
                   state: {
+                    returnTo: '/explore',
                     isSaved: published && savedRecipeIds.has(recipe.id),
                     collectionName: published
                       ? (savedRecipeCollectionNames.get(recipe.id) ?? null)

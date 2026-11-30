@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { RecipeCard } from '../../../components/RecipeCard'
 import type { SavedPublicRecipe } from '../../recipes/hooks/useMySavedRecipesQuery'
 import { getRecipeAttributeTags } from '../../discovery/recipeTags'
@@ -18,6 +18,7 @@ export function SavedPublicRecipeCard({
 }: SavedPublicRecipeCardProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
 
   return (
     <RecipeCard
@@ -31,6 +32,7 @@ export function SavedPublicRecipeCard({
       onOpen={() =>
         navigate(getRecipeDetailsPath(recipe.id), {
           state: {
+            returnTo: pathname,
             isSaved: true,
             collectionName: recipe.collectionName,
           },

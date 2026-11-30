@@ -14,6 +14,7 @@ import {
   libraryCollectionPath,
 } from './LibraryRoutes'
 import { LibraryContent } from './components/LibraryContent'
+import { LibraryBreadcrumbs } from './components/LibraryBreadcrumbs'
 import { LibraryIntroduction } from './components/LibraryIntroduction'
 import { LibrarySidebar } from './components/LibrarySidebar'
 import { LibraryTabs } from './components/LibraryTabs'
@@ -24,9 +25,7 @@ export function LibraryPage() {
   const { pathname } = useLocation()
   const baseCollectionMatch = useMatch(LIBRARY_ROUTES.COLLECTION)
   const draftsCollectionMatch = useMatch(LIBRARY_ROUTES.COLLECTION_DRAFTS)
-  const publishedCollectionMatch = useMatch(
-    LIBRARY_ROUTES.COLLECTION_PUBLISHED,
-  )
+  const publishedCollectionMatch = useMatch(LIBRARY_ROUTES.COLLECTION_PUBLISHED)
   const collectionMatch =
     baseCollectionMatch ?? draftsCollectionMatch ?? publishedCollectionMatch
   const collectionId = collectionMatch?.params.collectionId
@@ -68,6 +67,12 @@ export function LibraryPage() {
 
   return (
     <PageContainer aria-labelledby="library-title">
+      <LibraryBreadcrumbs
+        pathname={pathname}
+        collectionId={collectionId}
+        collectionName={selectedCollection?.name}
+        loading={loading}
+      />
       <LibraryIntroduction onCreateCollection={() => setDialogOpen(true)} />
       <LibraryTabs
         tab={activeTab}
