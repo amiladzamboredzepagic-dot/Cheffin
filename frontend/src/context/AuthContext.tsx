@@ -47,9 +47,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loginLoading, setLoginLoading] = useState(false)
   const [registerLoading, setRegisterLoading] = useState(false)
 
-  useEffect(() => {
-    setAccessTokenGetter(() => accessToken)
-  }, [accessToken])
+  const updateAccessToken = (token: string | null) => {
+    setAccessTokenGetter(() => token)
+    setAccessToken(token)
+  }
 
   useEffect(() => {
     const refreshAccessToken = async () => {
@@ -61,8 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (response.ok) {
           const data = await readAuthResponse(response)
-          await apolloClient.clearStore()
-          setAccessToken(data.access_token)
+          updateAccessToken(data.access_token)
           setFirstName(data.first_name || null)
           setLastName(data.last_name || null)
           setRole(data.role)
@@ -102,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const data = await readAuthResponse(response)
-    setAccessToken(data.access_token)
+    updateAccessToken(data.access_token)
     setFirstName(data.first_name || null)
     setLastName(data.last_name || null)
     setRole(data.role)
@@ -161,7 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const data = await readAuthResponse(response)
-    setAccessToken(data.access_token)
+    updateAccessToken(data.access_token)
     setFirstName(data.first_name || null)
     setLastName(data.last_name || null)
     setRole(data.role)
@@ -178,7 +178,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     await apolloClient.clearStore()
-    setAccessToken(null)
+    updateAccessToken(null)
     setFirstName(null)
     setLastName(null)
     setRole(null)
