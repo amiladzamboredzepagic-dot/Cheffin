@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { RecipeCard } from '../../../components/RecipeCard'
 import { FeedbackSnackbar } from '../../../components/ui/feedback/FeedbackSnackbar'
@@ -11,8 +11,8 @@ import {
 } from '../discovery.data'
 import { getRecipeTags } from '../recipeTags'
 import { useDiscoveryRecipeSaving } from '../hooks/useDiscoveryRecipeSaving'
-import { DiscoveryRecipeDialog } from './DiscoveryRecipeDialog'
 import { SavePublicRecipeDialog } from './SavePublicRecipeDialog'
+import { getRecipeDetailsPath } from '../../recipes/detail/RecipeDetailsRoutes'
 
 interface DiscoveryRecipeGridProps {
   recipes: DiscoveryRecipe[]
@@ -20,11 +20,10 @@ interface DiscoveryRecipeGridProps {
 
 export function DiscoveryRecipeGrid({ recipes }: DiscoveryRecipeGridProps) {
   const { t } = useTranslation()
-  const [selectedRecipe, setSelectedRecipe] = useState<DiscoveryRecipe | null>(
-    null,
-  )
+  const navigate = useNavigate()
   const {
     savedRecipeIds,
+    savedRecipeCollectionNames,
     saving,
     removing,
     saveErrorOpen,
@@ -75,8 +74,18 @@ export function DiscoveryRecipeGrid({ recipes }: DiscoveryRecipeGridProps) {
                     })
               }
               rating={recipe.rating}
-              onOpen={() => setSelectedRecipe(recipe)}
+              onOpen={() =>
+                navigate(getRecipeDetailsPath(recipe.id), {
+                  state: {
+                    isSaved: published && savedRecipeIds.has(recipe.id),
+                    collectionName: published
+                      ? (savedRecipeCollectionNames.get(recipe.id) ?? null)
+                      : null,
+                  },
+                })
+              }
               openLabel={t('discovery.viewRecipeTitle', { title })}
+              openTarget="page"
               saved={published && savedRecipeIds.has(recipe.id)}
               showSaveButton={published}
               saveDisabled={saving || removing}
@@ -87,10 +96,6 @@ export function DiscoveryRecipeGrid({ recipes }: DiscoveryRecipeGridProps) {
           )
         })}
       </RecipeGrid>
-      <DiscoveryRecipeDialog
-        recipe={selectedRecipe}
-        onClose={() => setSelectedRecipe(null)}
-      />
       <SavePublicRecipeDialog
         key={recipeToSave?.id ?? 'closed'}
         recipe={recipeToSave}

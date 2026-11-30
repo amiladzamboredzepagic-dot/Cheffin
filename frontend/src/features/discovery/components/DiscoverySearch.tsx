@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { SearchField } from '../../../components/ui/forms/SearchField'
+import { Chip } from '../../../components/ui/chips/Chip'
 import { Description } from '../../../components/ui/typography/Description'
-import { Categories, Category } from '../DiscoveryPage.styles'
+import { Categories } from '../DiscoveryPage.styles'
 import { meals, type DiscoveryMeal } from '../discovery.data'
 
 interface DiscoverySearchProps {
@@ -29,14 +30,12 @@ export function DiscoverySearch({
       />
       <Categories role="group" aria-label={t('discovery.categories')}>
         {(['all', ...meals] as const).map((value) => (
-          <Category
+          <Chip
             key={value}
-            type="button"
-            aria-pressed={meal === value}
+            label={t(`discovery.meals.${value}`)}
+            selected={meal === value}
             onClick={() => onMealChange(value)}
-          >
-            {t(`discovery.meals.${value}`)}
-          </Category>
+          />
         ))}
       </Categories>
       <Description>{t('discovery.demoNotice')}</Description>

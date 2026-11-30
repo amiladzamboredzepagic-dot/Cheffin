@@ -16,7 +16,10 @@ interface SavePublicRecipeDialogProps {
   loading: boolean
   errorMessage: string
   onClose: () => void
-  onSave: (collectionId: string | null) => Promise<void>
+  onSave: (
+    collectionId: string | null,
+    collectionName: string | null,
+  ) => Promise<void>
 }
 
 export function SavePublicRecipeDialog({
@@ -77,11 +80,15 @@ export function SavePublicRecipeDialog({
         footer={
           <Flex direction="column" align="stretch" gap={1.5}>
             <ActionButton
-              onClick={() =>
-                void onSave(
-                  collectionId === NO_COLLECTION ? null : collectionId,
-                )
-              }
+              onClick={() => {
+                const selectedCollectionId =
+                  collectionId === NO_COLLECTION ? null : collectionId
+                const selectedCollectionName =
+                  collections.find(
+                    (collection) => collection.id === selectedCollectionId,
+                  )?.name ?? null
+                void onSave(selectedCollectionId, selectedCollectionName)
+              }}
               disabled={loading || collectionsLoading}
               text={
                 loading
@@ -104,10 +111,10 @@ export function SavePublicRecipeDialog({
       <CreateCollectionDialog
         open={createCollectionOpen}
         onClose={() => setCreateCollectionOpen(false)}
-        onCreated={(createdCollectionId) => {
+        onCreated={(createdCollectionId, createdCollectionName) => {
           setCollectionId(createdCollectionId)
           setCreateCollectionOpen(false)
-          void onSave(createdCollectionId)
+          void onSave(createdCollectionId, createdCollectionName)
         }}
       />
     </>

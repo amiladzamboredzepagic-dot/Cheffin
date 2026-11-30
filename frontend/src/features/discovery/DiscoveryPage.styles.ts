@@ -11,22 +11,6 @@ export const Categories = styled('div')(({ theme }) => ({
   margin: theme.spacing(2.5, 0, 3),
 }))
 
-export const Category = styled('button')(({ theme }) => ({
-  padding: '10px 24px',
-  border: `1px solid ${theme.palette.divider}`,
-  borderRadius: 24,
-  backgroundColor: theme.palette.background.input,
-  color: theme.palette.primary.light,
-  fontFamily: theme.typography.fontFamily,
-  fontSize: theme.typography.pxToRem(12),
-  cursor: 'pointer',
-  '&[aria-pressed="true"]': {
-    borderColor: theme.palette.primary.light,
-    backgroundColor: theme.palette.primary.light,
-    color: theme.palette.primary.contrastText,
-  },
-}))
-
 export const SectionHeader = styled('div')(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',

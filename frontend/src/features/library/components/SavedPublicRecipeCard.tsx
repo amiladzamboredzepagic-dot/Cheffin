@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
 import { RecipeCard } from '../../../components/RecipeCard'
 import type { SavedPublicRecipe } from '../../recipes/hooks/useMySavedRecipesQuery'
 import { getRecipeAttributeTags } from '../../discovery/recipeTags'
+import { getRecipeDetailsPath } from '../../recipes/detail/RecipeDetailsRoutes'
 
 interface SavedPublicRecipeCardProps {
   recipe: SavedPublicRecipe
@@ -15,6 +17,7 @@ export function SavedPublicRecipeCard({
   onRemove,
 }: SavedPublicRecipeCardProps) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
 
   return (
     <RecipeCard
@@ -22,9 +25,19 @@ export function SavedPublicRecipeCard({
       imageUrl={
         recipe.photoBase64 && recipe.photoContentType
           ? `data:${recipe.photoContentType};base64,${recipe.photoBase64}`
-          : recipe.imageUrl ?? ''
+          : (recipe.imageUrl ?? '')
       }
       imageAlt={recipe.title}
+      onOpen={() =>
+        navigate(getRecipeDetailsPath(recipe.id), {
+          state: {
+            isSaved: true,
+            collectionName: recipe.collectionName,
+          },
+        })
+      }
+      openLabel={t('discovery.viewRecipeTitle', { title: recipe.title })}
+      openTarget="page"
       metadata={t('library.recipeMetadata', {
         minutes: recipe.prepTimeMinutes,
         count: recipe.servings,

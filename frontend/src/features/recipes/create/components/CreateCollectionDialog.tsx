@@ -11,7 +11,7 @@ const MAX_COLLECTION_NAME_LENGTH = 80
 interface CreateCollectionDialogProps {
   open: boolean
   onClose: () => void
-  onCreated: (collectionId: string) => void
+  onCreated: (collectionId: string, collectionName: string) => void
 }
 
 export function CreateCollectionDialog({
@@ -39,7 +39,7 @@ export function CreateCollectionDialog({
 
     try {
       const collection = await createCollection(name)
-      onCreated(collection.id)
+      onCreated(collection.id, collection.name)
       closeDialog()
     } catch (error) {
       console.error('Failed to create collection:', error)

@@ -41,6 +41,7 @@ export interface RecipeCardProps {
   saveDisabled?: boolean
   onOpen?: () => void
   openLabel?: string
+  openTarget?: 'dialog' | 'page'
 }
 
 export function RecipeCard({
@@ -59,6 +60,7 @@ export function RecipeCard({
   saveDisabled = false,
   onOpen,
   openLabel,
+  openTarget = 'dialog',
 }: RecipeCardProps) {
   const { t } = useTranslation()
   const [localSaved, setLocalSaved] = useState(saved)
@@ -77,7 +79,7 @@ export function RecipeCard({
         <CardOpenButton
           type="button"
           aria-label={openLabel ?? title}
-          aria-haspopup="dialog"
+          aria-haspopup={openTarget === 'dialog' ? 'dialog' : undefined}
           onClick={onOpen}
         />
       )}

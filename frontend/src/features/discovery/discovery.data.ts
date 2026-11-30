@@ -54,7 +54,7 @@ export const discoveryRecipes: DiscoveryRecipe[] = [
   {
     id: 'goddess',
     imageUrl:
-      'https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=900&q=85',
+      'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1200&q=85',
     meal: 'lunch',
     diets: ['vegetarian'],
     minutes: 20,
