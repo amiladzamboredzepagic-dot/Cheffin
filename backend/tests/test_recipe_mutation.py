@@ -14,6 +14,17 @@ class FakeRecipeCollection:
         self.document: dict | None = None
         self.documents: list[dict] = []
 
+    @staticmethod
+    def matches(document: dict, query: dict) -> bool:
+        return all(
+            (
+                any(FakeRecipeCollection.matches(document, clause) for clause in value)
+                if key == "$or"
+                else document.get(key) == value
+            )
+            for key, value in query.items()
+        )
+
     async def insert_one(self, document: dict) -> SimpleNamespace:
         self.document = document
         inserted_id = ObjectId()
@@ -25,7 +36,7 @@ class FakeRecipeCollection:
             (
                 document
                 for document in self.documents
-                if all(document.get(key) == value for key, value in query.items())
+                if self.matches(document, query)
             ),
             None,
         )
@@ -673,6 +684,113 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(empty.data["myRecipes"], [])
         self.assertIsNone(public.errors)
         self.assertEqual(public.data["publicRecipes"], [])
+
+    async def test_recipe_details_fetches_by_id_and_respects_visibility(self) -> None:
+        database = FakeDatabase()
+        private_id = ObjectId()
+        public_id = ObjectId()
+        base_recipe = {
+            "description": "A recipe",
+            "ingredients": ["beans"],
+            "steps": ["Cook"],
+            "prep_time_minutes": 20,
+            "servings": 2,
+            "meal_type": "lunch",
+            "dietary_preferences": ["vegan"],
+            "cuisine": None,
+            "difficulty": "easy",
+            "image_url": None,
+            "photo": None,
+        }
+        database.recipes.documents = [
+            {
+                **base_recipe,
+                "_id": private_id,
+                "owner_id": "owner-1",
+                "title": "Private recipe",
+                "is_private": True,
+            },
+            {
+                **base_recipe,
+                "_id": public_id,
+                "owner_id": "owner-1",
+                "title": "Published recipe",
+                "is_private": False,
+            },
+        ]
+        query = """
+            query RecipeDetails($id: String!) {
+              recipeDetails(recipeId: $id) {
+                id title description ingredients steps prepTimeMinutes servings
+                mealType dietaryPreferences cuisine difficulty imageUrl
+                photoContentType photoBase64 isPrivate isMine
+              }
+            }
+        """
+
+        with patch("app.recipes.schema.get_database", return_value=database):
+            owner_private = await schema.execute(
+                query,
+                variable_values={"id": str(private_id)},
+                context_value=SimpleNamespace(user={"sub": "owner-1"}),
+            )
+            other_private = await schema.execute(
+                query,
+                variable_values={"id": str(private_id)},
+                context_value=SimpleNamespace(user={"sub": "owner-2"}),
+            )
+            anonymous_public = await schema.execute(
+                query,
+                variable_values={"id": str(public_id)},
+                context_value=SimpleNamespace(user=None),
+            )
+
+        self.assertIsNone(owner_private.errors)
+        self.assertEqual(
+            owner_private.data["recipeDetails"],
+            {
+                "id": str(private_id),
+                "title": "Private recipe",
+                "description": "A recipe",
+                "ingredients": ["beans"],
+                "steps": ["Cook"],
+                "prepTimeMinutes": 20,
+                "servings": 2,
+                "mealType": "lunch",
+                "dietaryPreferences": ["vegan"],
+                "cuisine": None,
+                "difficulty": "easy",
+                "imageUrl": None,
+                "photoContentType": None,
+                "photoBase64": None,
+                "isPrivate": True,
+                "isMine": True,
+            },
+        )
+        self.assertIsNone(other_private.errors)
+        self.assertIsNone(other_private.data["recipeDetails"])
+        self.assertIsNone(anonymous_public.errors)
+        self.assertEqual(
+            anonymous_public.data["recipeDetails"],
+            {
+                "id": str(public_id),
+                "title": "Published recipe",
+                "description": "A recipe",
+                "ingredients": ["beans"],
+                "steps": ["Cook"],
+                "prepTimeMinutes": 20,
+                "servings": 2,
+                "mealType": "lunch",
+                "dietaryPreferences": ["vegan"],
+                "cuisine": None,
+                "difficulty": "easy",
+                "imageUrl": None,
+                "photoContentType": None,
+                "photoBase64": None,
+                "isPrivate": False,
+                "isMine": False,
+            },
+        )
 
 
 if __name__ == "__main__":

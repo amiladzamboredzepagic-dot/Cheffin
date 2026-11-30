@@ -31,6 +31,14 @@ def require_owner_id(info: strawberry.Info) -> str:
     return owner_id
 
 
+async def get_collection_names(database: Any, owner_id: str) -> dict[str, str]:
+    cursor = database["collections"].find({"owner_id": owner_id})
+    return {
+        str(document["_id"]): document["name"]
+        async for document in cursor
+    }
+
+
 @strawberry.type
 class Collection:
     id: str
@@ -76,6 +84,26 @@ class PublicRecipe:
 
 
 @strawberry.type
+class RecipeDetails:
+    id: str
+    title: str
+    description: str
+    ingredients: list[str]
+    steps: list[str]
+    prep_time_minutes: int
+    servings: int
+    meal_type: str
+    dietary_preferences: list[str]
+    cuisine: str | None
+    difficulty: str | None
+    image_url: str | None
+    photo_content_type: str | None
+    photo_base64: str | None
+    is_private: bool
+    is_mine: bool
+
+
+@strawberry.type
 class SavedPublicRecipe:
     id: str
     title: str
@@ -92,6 +120,13 @@ class SavedPublicRecipe:
     photo_content_type: str | None
     photo_base64: str | None
     collection_id: str | None
+    collection_name: str | None
+
+
+@strawberry.type
+class SavedRecipeSummary:
+    recipe_id: str
+    collection_name: str | None
 
 
 @strawberry.type
@@ -214,11 +249,57 @@ class Query:
         return recipes
 
     @strawberry.field
+    async def recipe_details(
+        self, info: strawberry.Info, recipe_id: str
+    ) -> RecipeDetails | None:
+        if not ObjectId.is_valid(recipe_id):
+            return None
+
+        user = getattr(info.context, "user", None)
+        owner_id = user.get("sub") if isinstance(user, dict) else None
+        query: dict[str, Any] = {"_id": ObjectId(recipe_id)}
+        if isinstance(owner_id, str) and owner_id:
+            query["$or"] = [
+                {"owner_id": owner_id},
+                {"is_private": False},
+            ]
+        else:
+            owner_id = None
+            query["is_private"] = False
+
+        document = await get_database()["recipes"].find_one(query)
+        if document is None:
+            return None
+
+        photo = document.get("photo")
+        return RecipeDetails(
+            id=str(document["_id"]),
+            title=document["title"],
+            description=document.get("description") or "",
+            ingredients=document.get("ingredients") or [],
+            steps=document.get("steps") or [],
+            prep_time_minutes=document["prep_time_minutes"],
+            servings=document["servings"],
+            meal_type=document.get("meal_type", "lunch"),
+            dietary_preferences=document.get("dietary_preferences") or [],
+            cuisine=document.get("cuisine"),
+            difficulty=document.get("difficulty"),
+            image_url=document.get("image_url"),
+            photo_content_type=photo["content_type"] if photo else None,
+            photo_base64=(
+                b64encode(photo["data"]).decode("ascii") if photo else None
+            ),
+            is_private=document.get("is_private", True),
+            is_mine=owner_id is not None and document.get("owner_id") == owner_id,
+        )
+
+    @strawberry.field
     async def my_saved_recipes(
         self, info: strawberry.Info
     ) -> list[SavedPublicRecipe]:
         owner_id = require_owner_id(info)
         database = get_database()
+        collection_names = await get_collection_names(database, owner_id)
         cursor = database["saved_recipes"].find(
             {"owner_id": owner_id}
         ).sort("saved_at", -1)
@@ -260,9 +341,37 @@ class Query:
                     collection_id=(
                         str(collection_id) if collection_id is not None else None
                     ),
+                    collection_name=(
+                        collection_names.get(str(collection_id))
+                        if collection_id is not None
+                        else None
+                    ),
                 )
             )
         return saved_recipes
+
+    @strawberry.field
+    async def my_saved_recipes_summary(
+        self, info: strawberry.Info
+    ) -> list[SavedRecipeSummary]:
+        owner_id = require_owner_id(info)
+        database = get_database()
+        collection_names = await get_collection_names(database, owner_id)
+        cursor = database["saved_recipes"].find(
+            {"owner_id": owner_id}
+        ).sort("saved_at", -1)
+        return [
+            SavedRecipeSummary(
+                recipe_id=str(saved_document["recipe_id"]),
+                collection_name=(
+                    collection_names.get(str(collection_id))
+                    if (collection_id := saved_document.get("collection_id"))
+                    is not None
+                    else None
+                ),
+            )
+            async for saved_document in cursor
+        ]
 
 
 @strawberry.input

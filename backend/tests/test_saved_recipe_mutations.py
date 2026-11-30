@@ -119,8 +119,17 @@ class SavedRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
                 id
                 title
                 collectionId
+                collectionName
                 ingredients
                 steps
+              }
+            }
+        """
+        summary_query = """
+            {
+              mySavedRecipesSummary {
+                recipeId
+                collectionName
               }
             }
         """
@@ -138,6 +147,10 @@ class SavedRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
                 query,
                 context_value=SimpleNamespace(user={"sub": "user-1"}),
             )
+            listed_summary = await schema.execute(
+                summary_query,
+                context_value=SimpleNamespace(user={"sub": "user-1"}),
+            )
 
         self.assertIsNone(saved.errors)
         self.assertIs(saved.data["savePublicRecipe"], True)
@@ -149,12 +162,18 @@ class SavedRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
                     "id": str(self.recipe_id),
                     "title": "Tomato soup",
                     "collectionId": str(self.collection_id),
+                    "collectionName": "Favorites",
                     "ingredients": ["Tomatoes"],
                     "steps": ["Cook the tomatoes."],
                 }
             ],
         )
         self.assertEqual(len(self.database.saved_recipes.documents), 1)
+        self.assertIsNone(listed_summary.errors)
+        self.assertEqual(
+            listed_summary.data["mySavedRecipesSummary"],
+            [{"recipeId": str(self.recipe_id), "collectionName": "Favorites"}],
+        )
 
     async def test_save_without_collection_is_idempotent(self) -> None:
         mutation = """
@@ -169,11 +188,62 @@ class SavedRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
                     variable_values={"recipeId": str(self.recipe_id)},
                     context_value=SimpleNamespace(user={"sub": "user-1"}),
                 )
+            summary = await schema.execute(
+                """
+                {
+                  mySavedRecipesSummary {
+                    recipeId
+                    collectionName
+                  }
+                }
+                """,
+                context_value=SimpleNamespace(user={"sub": "user-1"}),
+            )
 
         self.assertIsNone(result.errors)
         self.assertEqual(len(self.database.saved_recipes.documents), 1)
         self.assertIsNone(
             self.database.saved_recipes.documents[0]["collection_id"]
+        )
+        self.assertIsNone(summary.errors)
+        self.assertEqual(
+            summary.data["mySavedRecipesSummary"],
+            [{"recipeId": str(self.recipe_id), "collectionName": None}],
+        )
+
+    async def test_saved_recipe_summary_returns_only_current_users_data(self) -> None:
+        self.database.saved_recipes.documents = [
+            {
+                "owner_id": "user-1",
+                "recipe_id": self.recipe_id,
+                "collection_id": self.collection_id,
+                "saved_at": datetime(2026, 1, 1, tzinfo=timezone.utc),
+            },
+            {
+                "owner_id": "user-2",
+                "recipe_id": ObjectId(),
+                "collection_id": ObjectId(),
+                "saved_at": datetime(2026, 1, 2, tzinfo=timezone.utc),
+            },
+        ]
+
+        with patch("app.recipes.schema.get_database", return_value=self.database):
+            result = await schema.execute(
+                """
+                {
+                  mySavedRecipesSummary {
+                    recipeId
+                    collectionName
+                  }
+                }
+                """,
+                context_value=SimpleNamespace(user={"sub": "user-1"}),
+            )
+
+        self.assertIsNone(result.errors)
+        self.assertEqual(
+            result.data["mySavedRecipesSummary"],
+            [{"recipeId": str(self.recipe_id), "collectionName": "Favorites"}],
         )
 
     async def test_rejects_private_recipes_and_other_users_collections(self) -> None:
