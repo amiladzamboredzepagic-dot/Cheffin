@@ -34,7 +34,15 @@ export function IngredientList({
   }
 
   return (
-    <Stack>
+    <Stack
+      sx={{
+        border: '1px solid',
+        borderColor: 'divider',
+        borderRadius: 2,
+        bgcolor: 'background.paper',
+        overflow: 'hidden',
+      }}
+    >
       {ingredients.map((ingredient, index) => {
         const checked = checkedIngredients.includes(index)
 
@@ -45,7 +53,12 @@ export function IngredientList({
             spacing={1}
             sx={{
               alignItems: 'center',
-              minHeight: 39,
+              minHeight: 50,
+              px: 1.5,
+              py: 0.5,
+              borderBottom: '1px solid',
+              borderColor: 'divider',
+              '&:last-of-type': { borderBottom: 0 },
               '& .MuiCheckbox-root': { p: 0.5 },
             }}
           >
@@ -55,12 +68,21 @@ export function IngredientList({
               size="small"
               slotProps={{ input: { 'aria-label': ingredient.name } }}
             />
+            <Typography
+              sx={{
+                flex: 1,
+                color: 'text.primary',
+                fontSize: 'body2.fontSize',
+                textDecoration: checked ? 'line-through' : 'none',
+              }}
+            >
+              {ingredient.name}
+            </Typography>
             {ingredient.amount !== undefined && (
               <Typography
                 sx={{
-                  width: 78,
                   flexShrink: 0,
-                  color: 'text.label',
+                  color: 'text.secondary',
                   fontSize: 'caption.fontSize',
                   textDecoration: checked ? 'line-through' : 'none',
                 }}
@@ -72,15 +94,6 @@ export function IngredientList({
                 {ingredient.unit}
               </Typography>
             )}
-            <Typography
-              sx={{
-                color: 'text.primary',
-                fontSize: 'body2.fontSize',
-                textDecoration: checked ? 'line-through' : 'none',
-              }}
-            >
-              {ingredient.name}
-            </Typography>
           </Stack>
         )
       })}

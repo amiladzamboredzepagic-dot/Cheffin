@@ -27,11 +27,15 @@ export function RecipeDetailsHeader({
         justifyContent: 'space-between',
         alignItems: { xs: 'flex-start', sm: 'center' },
         gap: 1.5,
-        mb: 3,
+        mb: 2,
       }}
     >
       <PageBreadcrumbs
         ariaLabel={t('recipeDetails.breadcrumbs')}
+        sx={{
+          color: 'common.white',
+          '& .MuiTypography-root': { color: 'common.white' },
+        }}
         items={[
           {
             label: t(
@@ -44,18 +48,16 @@ export function RecipeDetailsHeader({
       />
       <Stack direction="row" spacing={2}>
         <Button
-          color="primary"
           startIcon={<Printer size={16} />}
           onClick={() => window.print()}
-          sx={{ fontSize: 12 }}
+          sx={{ color: 'common.white', fontSize: 'caption.fontSize' }}
         >
           {t('recipeDetails.print')}
         </Button>
         <Button
-          color="primary"
           startIcon={<Share2 size={16} />}
           onClick={() => void onShare()}
-          sx={{ fontSize: 12 }}
+          sx={{ color: 'common.white', fontSize: 'caption.fontSize' }}
         >
           {t('recipeDetails.share')}
         </Button>

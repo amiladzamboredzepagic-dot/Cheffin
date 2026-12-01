@@ -5,7 +5,6 @@ import { FeedbackSnackbar } from '../../../components/ui/feedback/FeedbackSnackb
 import { PageContainer } from '../../../components/ui/layout/PageContainer'
 import { useDiscoveryRecipeSaving } from '../../discovery/hooks/useDiscoveryRecipeSaving'
 import { SavePublicRecipeDialog } from '../../discovery/components/SavePublicRecipeDialog'
-import { RecipeDetailsHeader } from './components/RecipeDetailsHeader'
 import { RecipeDetailsOverview } from './components/RecipeDetailsOverview'
 import { RecipeIngredients } from './components/RecipeIngredients'
 import { RecipeInstructions } from './components/RecipeInstructions'
@@ -80,10 +79,9 @@ export function RecipeDetailsContent({
       sx={{
         color: 'text.primary',
         backgroundColor: 'background.default',
-        paddingTop: { xs: 3, md: 4 },
+        p: 0,
       }}
     >
-      <RecipeDetailsHeader recipe={recipe} onShare={handleShare} />
       <RecipeDetailsOverview
         recipe={recipe}
         servings={servings}
@@ -91,6 +89,7 @@ export function RecipeDetailsContent({
         savedCollectionName={savedCollectionName}
         saving={saving}
         removing={removing}
+        onShare={handleShare}
         onSave={() => {
           if (saveSource) handleSaveChange(saveSource)
         }}
@@ -98,11 +97,14 @@ export function RecipeDetailsContent({
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', md: 'minmax(300px, 0.7fr) 1.3fr' },
-          gap: { xs: 4, md: 6 },
+          gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 0.72fr) 1fr' },
+          gap: { xs: 4, md: 5 },
           alignItems: 'start',
-          mt: 4,
-          pb: 2,
+          maxWidth: 1120,
+          mx: 'auto',
+          px: { xs: 2, sm: 3, md: 4 },
+          pt: { xs: 4, md: 5 },
+          pb: { xs: 6, md: 10 },
         }}
       >
         <RecipeIngredients

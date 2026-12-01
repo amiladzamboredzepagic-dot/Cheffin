@@ -21,10 +21,11 @@ export function ServingsSelector({
         alignItems: 'center',
         justifyContent: 'space-between',
         px: 1,
-        py: 0.5,
-        mb: 1,
-        borderRadius: 1.5,
-        bgcolor: 'background.secondary',
+        gap: 1,
+        border: '1px solid',
+        borderColor: 'divider',
+        borderRadius: 5,
+        bgcolor: 'background.paper',
       }}
     >
       <IconButton

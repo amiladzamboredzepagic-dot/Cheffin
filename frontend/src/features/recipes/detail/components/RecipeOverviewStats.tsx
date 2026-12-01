@@ -1,6 +1,7 @@
-import { Box, Divider, Stack, Typography } from '@mui/material'
+import { Box, Stack, Typography } from '@mui/material'
 import { ChefHat, Clock3, UsersRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Flex } from '../../../../components/ui/layout/Flex'
 import type { RecipeDetailsData } from '../recipeDetails.types'
 
 export function RecipeOverviewStats({
@@ -43,49 +44,52 @@ export function RecipeOverviewStats({
   if (stats.length === 0) return null
 
   return (
-    <>
-      <Divider />
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))`,
-          gap: 1,
-          py: 2,
-        }}
-      >
-        {stats.map((item) => (
-          <Stack
-            key={item.label}
-            direction="row"
-            spacing={1}
+    <Flex align="stretch" wrap="wrap" gap={{ xs: 2, sm: 3, lg: 5 }}>
+      {stats.map((item) => (
+        <Stack
+          key={item.label}
+          direction="row"
+          spacing={1}
+          sx={{
+            alignItems: 'center',
+            minWidth: 0,
+          }}
+        >
+          <Box
             sx={{
-              alignItems: 'center',
-              minWidth: 0,
+              display: 'grid',
+              placeItems: 'center',
+              width: 42,
+              height: 42,
+              flexShrink: 0,
+              borderRadius: 1.5,
+              bgcolor: 'success.light',
               color: 'success.main',
             }}
           >
             {item.icon}
-            <Box sx={{ minWidth: 0 }}>
-              <Typography
-                sx={{
-                  color: 'text.primary',
-                  fontSize: 'body2.fontSize',
-                  fontWeight: 'fontWeightBold',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {item.value}
-              </Typography>
-              <Typography
-                sx={{ color: 'text.secondary', fontSize: 'caption.fontSize' }}
-              >
-                {item.label}
-              </Typography>
-            </Box>
-          </Stack>
-        ))}
-      </Box>
-      <Divider />
-    </>
+          </Box>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography
+              sx={{
+                color: 'text.secondary',
+                fontSize: 'caption.fontSize',
+              }}
+            >
+              {item.label}
+            </Typography>
+            <Typography
+              sx={{
+                color: 'text.primary',
+                fontSize: 'body2.fontSize',
+                fontWeight: 'fontWeightBold',
+              }}
+            >
+              {item.value}
+            </Typography>
+          </Box>
+        </Stack>
+      ))}
+    </Flex>
   )
 }

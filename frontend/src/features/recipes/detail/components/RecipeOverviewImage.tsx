@@ -1,22 +1,24 @@
-import { Box, Chip } from '@mui/material'
+import type { ReactNode } from 'react'
+import { alpha, Box } from '@mui/material'
 import { ImageOff } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
-import { RECIPE_DETAILS_SOURCE } from '../recipeDetails.constants'
+import { Flex } from '../../../../components/ui/layout/Flex'
 import type { RecipeDetailsData } from '../recipeDetails.types'
 
-export function RecipeOverviewImage({ recipe }: { recipe: RecipeDetailsData }) {
-  const { t } = useTranslation()
-
+export function RecipeOverviewImage({
+  recipe,
+  children,
+}: {
+  recipe: RecipeDetailsData
+  children: ReactNode
+}) {
   return (
-    <Box
+    <Flex
+      align="flex-end"
+      gap={0}
       sx={{
-        minHeight: { xs: 300, sm: 420, lg: 504 },
-        height: { lg: 504 },
+        minHeight: { xs: 400, md: 480 },
         position: 'relative',
         overflow: 'hidden',
-        borderRadius: 3,
-        display: 'grid',
-        placeItems: 'center',
         bgcolor: 'background.secondary',
       }}
     >
@@ -28,7 +30,8 @@ export function RecipeOverviewImage({ recipe }: { recipe: RecipeDetailsData }) {
           sx={{
             width: '100%',
             height: '100%',
-            minHeight: 'inherit',
+            position: 'absolute',
+            inset: 0,
             objectFit: 'cover',
           }}
         />
@@ -37,22 +40,37 @@ export function RecipeOverviewImage({ recipe }: { recipe: RecipeDetailsData }) {
           component={ImageOff}
           size={48}
           aria-hidden="true"
-          sx={{ color: 'text.secondary' }}
-        />
-      )}
-      {recipe.source === RECIPE_DETAILS_SOURCE.MINE && (
-        <Chip
-          label={t(recipe.isDraft ? 'library.draft' : 'library.published')}
           sx={{
             position: 'absolute',
-            left: 18,
-            bottom: 18,
-            bgcolor: 'background.paper',
-            color: 'text.label',
-            fontWeight: 600,
+            top: '25%',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            color: 'text.secondary',
           }}
         />
       )}
-    </Box>
+      <Box
+        aria-hidden="true"
+        sx={(theme) => ({
+          position: 'absolute',
+          inset: 0,
+          background: `linear-gradient(to top, ${alpha(theme.palette.common.black, 0.88)}, ${alpha(theme.palette.common.black, 0.25)})`,
+        })}
+      />
+      <Box
+        sx={{
+          position: 'relative',
+          width: '100%',
+          maxWidth: 1120,
+          mx: 'auto',
+          px: { xs: 2, sm: 3, md: 4 },
+          pt: 5,
+          pb: 7,
+          color: 'common.white',
+        }}
+      >
+        {children}
+      </Box>
+    </Flex>
   )
 }

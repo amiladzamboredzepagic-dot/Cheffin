@@ -1,8 +1,9 @@
 import { Stack } from '@mui/material'
 import { Bookmark } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { ActionButton } from '../../../../components/ui/actions/ActionButton'
+import { getRecipeEditPath } from '../../edit/RecipeEditRoutes'
 import { RECIPE_DETAILS_SOURCE } from '../recipeDetails.constants'
 import type { RecipeDetailsData } from '../recipeDetails.types'
 
@@ -25,6 +26,7 @@ export function RecipeOverviewActions({
 }: RecipeOverviewActionsProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { state } = useLocation()
   const saveSource =
     recipe.source === RECIPE_DETAILS_SOURCE.PUBLISHED
       ? recipe.saveSource
@@ -33,14 +35,10 @@ export function RecipeOverviewActions({
   if (!saveSource && recipe.source !== RECIPE_DETAILS_SOURCE.MINE) return null
 
   return (
-    <Stack
-      direction={{ xs: 'column', sm: 'row' }}
-      spacing={1.25}
-      sx={{ mt: 2 }}
-    >
+    <Stack direction="row" spacing={1.25} sx={{ flexWrap: 'wrap' }}>
       {saveSource && (
         <ActionButton
-          kind="primary"
+          kind="secondary"
           startIcon={
             <Bookmark size={17} fill={isSaved ? 'currentColor' : 'none'} />
           }
@@ -56,7 +54,18 @@ export function RecipeOverviewActions({
                 : t('recipeDetails.savedButtonWithoutCollection')
               : t('recipeDetails.saveButton')
           }
-          sx={{ alignSelf: 'flex-start', maxWidth: '100%', px: 2.5, py: 1.25 }}
+          sx={{ maxWidth: '100%', px: 2.5, borderRadius: 5 }}
+        />
+      )}
+      {recipe.source === RECIPE_DETAILS_SOURCE.MINE && (
+        <ActionButton
+          text={t('recipeDetails.editRecipe')}
+          onClick={() =>
+            navigate(getRecipeEditPath(recipe.id), {
+              state: { fromRecipeDetails: true, recipeDetailsState: state },
+            })
+          }
+          sx={{ maxWidth: '100%', px: 2.5, borderRadius: 5 }}
         />
       )}
     </Stack>

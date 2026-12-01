@@ -1,10 +1,7 @@
-import { Box, Button, Stack, Typography } from '@mui/material'
-import { ArrowRight } from 'lucide-react'
+import { Box, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { Chip } from '../../../../components/ui/chips/Chip'
+import { alpha } from '@mui/material/styles'
 import { UserAvatar } from '../../../../components/ui/UserAvatar'
-import { getRecipeEditPath } from '../../edit/RecipeEditRoutes'
 import { RECIPE_DETAILS_SOURCE } from '../recipeDetails.constants'
 import type { RecipeDetailsData } from '../recipeDetails.types'
 
@@ -14,17 +11,31 @@ export function RecipeOverviewHeading({
   recipe: RecipeDetailsData
 }) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
-  const { state } = useLocation()
-
   return (
     <>
       <Stack
         direction="row"
-        sx={{ mb: 1.5, flexWrap: 'wrap', alignItems: 'center', gap: '7px' }}
+        sx={{ mb: 1.5, flexWrap: 'wrap', alignItems: 'center', gap: 1 }}
       >
-        {recipe.tags.slice(0, 3).map((tag, index) => (
-          <Chip key={`${tag}-${index}`} label={tag} />
+        {[
+          ...recipe.tags.slice(0, 3),
+          ...(recipe.source === RECIPE_DETAILS_SOURCE.MINE
+            ? [t(recipe.isDraft ? 'library.draft' : 'library.published')]
+            : []),
+        ].map((tag, index) => (
+          <Typography
+            key={`${tag}-${index}`}
+            component="span"
+            sx={(theme) => ({
+              px: 1.5,
+              py: 0.5,
+              borderRadius: 4,
+              bgcolor: alpha(theme.palette.common.white, 0.2),
+              fontSize: 'caption.fontSize',
+            })}
+          >
+            {tag}
+          </Typography>
         ))}
       </Stack>
       <Typography
@@ -32,15 +43,15 @@ export function RecipeOverviewHeading({
         sx={{
           fontFamily: (theme) => theme.typography.fontFamilySerif,
           fontSize: { xs: 36, md: 44, xl: 48 },
-          fontWeight: 600,
+          fontWeight: 'fontWeightMedium',
           lineHeight: 1.12,
-          color: 'text.label',
+          color: 'common.white',
         }}
       >
         {recipe.title}
       </Typography>
       {recipe.description && (
-        <Typography sx={{ mt: 1.5, color: 'text.secondary', lineHeight: 1.65 }}>
+        <Typography sx={{ mt: 1.5, color: 'common.white', lineHeight: 1.65 }}>
           {recipe.description}
         </Typography>
       )}
@@ -49,11 +60,7 @@ export function RecipeOverviewHeading({
         direction="row"
         sx={{
           alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 2,
           mt: 2.5,
-          mb: 2.5,
         }}
       >
         <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
@@ -66,24 +73,13 @@ export function RecipeOverviewHeading({
             size={42}
           />
           <Box>
-            <Typography sx={{ fontSize: 14, fontWeight: 700 }}>
+            <Typography
+              sx={{ fontSize: 'body1.fontSize', fontWeight: 'fontWeightBold' }}
+            >
               {recipe.creatorLabel}
             </Typography>
           </Box>
         </Stack>
-        {recipe.source === RECIPE_DETAILS_SOURCE.MINE && (
-          <Button
-            endIcon={<ArrowRight size={15} />}
-            onClick={() =>
-              navigate(getRecipeEditPath(recipe.id), {
-                state: { fromRecipeDetails: true, recipeDetailsState: state },
-              })
-            }
-            sx={{ color: 'primary.light', fontSize: 12 }}
-          >
-            {t('recipeDetails.editRecipe')}
-          </Button>
-        )}
       </Stack>
     </>
   )

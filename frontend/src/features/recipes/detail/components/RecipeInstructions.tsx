@@ -29,6 +29,8 @@ export function RecipeInstructions({ recipe }: { recipe: RecipeDetailsData }) {
                 p: 1.5,
                 borderRadius: 2,
                 bgcolor: 'background.paper',
+                border: '1px solid',
+                borderColor: 'divider',
               }}
             >
               <Box
@@ -40,8 +42,8 @@ export function RecipeInstructions({ recipe }: { recipe: RecipeDetailsData }) {
                   display: 'grid',
                   placeItems: 'center',
                   borderRadius: '50%',
-                  bgcolor: 'background.accent',
-                  color: 'primary.light',
+                  bgcolor: 'success.light',
+                  color: 'success.main',
                   fontSize: 13,
                 }}
               >
