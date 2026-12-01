@@ -1,7 +1,9 @@
 import { Box, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { alpha } from '@mui/material/styles'
+import { Link } from 'react-router-dom'
 import { UserAvatar } from '../../../../components/ui/UserAvatar'
+import { profileTabPath } from '../../../profile/profilePaths'
 import { RECIPE_DETAILS_SOURCE } from '../recipeDetails.constants'
 import type { RecipeDetailsData } from '../recipeDetails.types'
 
@@ -63,7 +65,28 @@ export function RecipeOverviewHeading({
           mt: 2.5,
         }}
       >
-        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+        <Stack
+          direction="row"
+          spacing={1.25}
+          component={recipe.creator?.id ? Link : 'div'}
+          to={
+            recipe.creator?.id
+              ? profileTabPath(recipe.creator.id, 'recipes')
+              : undefined
+          }
+          aria-label={
+            recipe.creator?.id
+              ? t('recipeDetails.viewCreatorProfile', {
+                  name: recipe.creatorLabel,
+                })
+              : undefined
+          }
+          sx={{
+            alignItems: 'center',
+            color: 'inherit',
+            textDecoration: 'none',
+          }}
+        >
           <UserAvatar
             firstName={
               recipe.creator ? recipe.creator.firstName : recipe.creatorLabel

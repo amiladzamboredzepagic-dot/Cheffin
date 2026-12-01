@@ -88,6 +88,7 @@ export function toPublishedDetails(
         .join(' ') || translate('recipeDetails.communityKitchen'),
     creator: queryRecipe.creator
       ? {
+          id: queryRecipe.creator.id,
           firstName: queryRecipe.creator.firstName,
           lastName: queryRecipe.creator.lastName,
           image: queryRecipe.creator.profileImage,
@@ -152,6 +153,7 @@ export function toOwnedDetails(
     creator:
       recipe.creator || localProfileImage
         ? {
+            id: recipe.creator?.id,
             firstName: recipe.creator?.firstName ?? null,
             lastName: recipe.creator?.lastName ?? null,
             image: recipe.creator?.profileImage ?? localProfileImage,

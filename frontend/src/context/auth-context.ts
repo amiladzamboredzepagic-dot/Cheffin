@@ -2,6 +2,7 @@ import { createContext } from 'react'
 
 export interface AuthResponse {
   access_token: string
+  user_id: string
   first_name?: string
   last_name?: string
   profile_image?: string | null
@@ -12,6 +13,7 @@ export type AuthMode = 'login' | 'signup'
 
 export interface AuthContextValue {
   accessToken: string | null
+  userId: string | null
   isAuthenticated: boolean
   firstName: string | null
   lastName: string | null

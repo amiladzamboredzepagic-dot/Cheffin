@@ -35,6 +35,7 @@ export interface RecipeDetailsData {
   }
   creatorLabel: string
   creator?: {
+    id?: string
     firstName: string | null
     lastName: string | null
     image: string | null

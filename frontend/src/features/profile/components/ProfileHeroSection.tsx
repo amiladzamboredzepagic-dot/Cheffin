@@ -2,7 +2,11 @@ import { SectionIntroduction } from '../../../components/ui/layout/SectionIntrod
 import { useTranslation } from 'react-i18next'
 import { ProfileHero } from '../ProfilePage.styles'
 
-export function ProfileHeroSection() {
+export function ProfileHeroSection({
+  isOwnProfile = true,
+}: {
+  isOwnProfile?: boolean
+}) {
   const { t } = useTranslation()
 
   return (
@@ -14,8 +18,10 @@ export function ProfileHeroSection() {
       aria-labelledby="profile-page-title"
     >
       <SectionIntroduction
-        eyebrow={t('profile.eyebrow')}
-        title={t('profile.bannerTitle')}
+        eyebrow={t(isOwnProfile ? 'profile.eyebrow' : 'profile.creatorEyebrow')}
+        title={t(
+          isOwnProfile ? 'profile.bannerTitle' : 'profile.creatorBannerTitle',
+        )}
         titleId="profile-page-title"
         titleLevel="h1"
       />

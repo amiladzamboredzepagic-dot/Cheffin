@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { PageContainer } from '../../components/ui/layout/PageContainer'
 import { useAuth } from '../../context/useAuth'
 import { useCollectionRecipeImagesQuery } from '../library/hooks/useCollectionRecipeImagesQuery'
@@ -12,24 +12,24 @@ import { ProfileEditDialog } from './components/ProfileEditDialog'
 import { ProfileHeroSection } from './components/ProfileHeroSection'
 import { ProfileIdentityCard } from './components/ProfileIdentityCard'
 import { ProfileLayout } from './ProfilePage.styles'
-import { getProfileTabFromPath, profileTabPath } from './ProfileRoutes'
+import { profileTabPath } from './profilePaths'
+import type { ProfileTab } from './profile.types'
 import type { ProfileEditValues, SavedProfile } from './profile.types'
 import { readSavedProfile, saveProfile } from './profileStorage'
 
-interface ProfilePageProps {
-  isOwnProfile?: boolean
-}
-
-export function ProfilePage({ isOwnProfile = true }: ProfilePageProps) {
+export function ProfilePage({
+  userId,
+  activeTab,
+}: {
+  userId: string
+  activeTab: ProfileTab
+}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { pathname } = useLocation()
   const { firstName, lastName, profileImage, updateProfileNames } = useAuth()
   const [savedProfile, setSavedProfile] =
     useState<SavedProfile>(readSavedProfile)
   const [editOpen, setEditOpen] = useState(false)
-  const [isFollowing, setIsFollowing] = useState(false)
-  const activeTab = getProfileTabFromPath(pathname)
   const {
     recipes: allRecipes,
     loading: recipesLoading,
@@ -76,15 +76,13 @@ export function ProfilePage({ isOwnProfile = true }: ProfilePageProps) {
           profile={profile}
           recipeCount={publishedRecipes.length}
           collectionCount={collections.length}
-          isOwnProfile={isOwnProfile}
-          isFollowing={isFollowing}
+          isOwnProfile
           onEdit={() => setEditOpen(true)}
-          onToggleFollow={() => setIsFollowing((following) => !following)}
         />
         <ProfileContent
           activeTab={activeTab}
-          isOwnProfile={isOwnProfile}
-          onTabChange={(tab) => navigate(profileTabPath(tab))}
+          isOwnProfile
+          onTabChange={(tab) => navigate(profileTabPath(userId, tab))}
           publishedRecipes={publishedRecipes}
           recipesLoading={recipesLoading}
           recipesError={recipesError}

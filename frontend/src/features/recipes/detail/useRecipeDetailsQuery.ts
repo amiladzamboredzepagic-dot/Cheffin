@@ -20,6 +20,7 @@ export interface RecipeDetailsQueryRecipe {
   isPrivate: boolean
   isMine: boolean
   creator: {
+    id: string
     firstName: string | null
     lastName: string | null
     profileImage: string | null
@@ -50,6 +51,7 @@ const RECIPE_DETAILS = gql`
       isPrivate
       isMine
       creator {
+        id
         firstName
         lastName
         profileImage

@@ -18,6 +18,9 @@ function isAuthResponse(data: unknown): data is AuthResponse {
     data !== null &&
     'access_token' in data &&
     typeof data.access_token === 'string' &&
+    'user_id' in data &&
+    typeof data.user_id === 'string' &&
+    data.user_id.length > 0 &&
     (!('first_name' in data) || typeof data.first_name === 'string') &&
     (!('last_name' in data) || typeof data.last_name === 'string') &&
     (!('profile_image' in data) ||
@@ -41,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
 
   const [accessToken, setAccessToken] = useState<string | null>(null)
+  const [userId, setUserId] = useState<string | null>(null)
   const [firstName, setFirstName] = useState<string | null>(null)
   const [lastName, setLastName] = useState<string | null>(null)
   const [profileImage, setProfileImage] = useState<string | null>(null)
@@ -67,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (response.ok) {
           const data = await readAuthResponse(response)
           updateAccessToken(data.access_token)
+          setUserId(data.user_id)
           setFirstName(data.first_name || null)
           setLastName(data.last_name || null)
           setProfileImage(data.profile_image ?? null)
@@ -108,6 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const data = await readAuthResponse(response)
     updateAccessToken(data.access_token)
+    setUserId(data.user_id)
     setFirstName(data.first_name || null)
     setLastName(data.last_name || null)
     setProfileImage(data.profile_image ?? null)
@@ -173,6 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const data = await readAuthResponse(response)
     updateAccessToken(data.access_token)
+    setUserId(data.user_id)
     setFirstName(data.first_name || null)
     setLastName(data.last_name || null)
     setProfileImage(data.profile_image ?? null)
@@ -191,6 +198,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     await apolloClient.clearStore()
     updateAccessToken(null)
+    setUserId(null)
     setFirstName(null)
     setLastName(null)
     setProfileImage(null)
@@ -219,6 +227,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         accessToken,
+        userId,
         isAuthenticated: Boolean(accessToken),
         firstName,
         lastName,
