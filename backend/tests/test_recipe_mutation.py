@@ -688,6 +688,70 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(public.errors)
         self.assertEqual(public.data["publicRecipes"], [])
 
+    async def test_public_recipes_identifies_ownership_for_current_viewer(self) -> None:
+        database = FakeDatabase()
+        base_recipe = {
+            "description": "A recipe",
+            "ingredients": ["beans"],
+            "steps": ["Cook"],
+            "prep_time_minutes": 20,
+            "servings": 2,
+            "meal_type": "lunch",
+            "photo": None,
+            "created_at": datetime.now(timezone.utc),
+        }
+        database.recipes.documents = [
+            {
+                **base_recipe,
+                "_id": ObjectId(),
+                "owner_id": "owner-1",
+                "title": "Mine",
+                "is_private": False,
+            },
+            {
+                **base_recipe,
+                "_id": ObjectId(),
+                "owner_id": "owner-2",
+                "title": "Other",
+                "is_private": False,
+            },
+            {
+                **base_recipe,
+                "_id": ObjectId(),
+                "title": "No owner",
+                "is_private": False,
+            },
+            {
+                **base_recipe,
+                "_id": ObjectId(),
+                "owner_id": "owner-1",
+                "title": "Private",
+                "is_private": True,
+            },
+        ]
+        query = "{ publicRecipes { title isMine } }"
+
+        with patch("app.recipes.schema.get_database", return_value=database):
+            owner = await schema.execute(
+                query, context_value=SimpleNamespace(user={"sub": "owner-1"})
+            )
+            anonymous = await schema.execute(
+                query, context_value=SimpleNamespace(user=None)
+            )
+
+        self.assertIsNone(owner.errors)
+        self.assertEqual(
+            {
+                recipe["title"]: recipe["isMine"]
+                for recipe in owner.data["publicRecipes"]
+            },
+            {"Mine": True, "Other": False, "No owner": False},
+        )
+        self.assertIsNone(anonymous.errors)
+        self.assertTrue(
+            all(not recipe["isMine"] for recipe in anonymous.data["publicRecipes"])
+        )
+
     async def test_recipe_details_fetches_by_id_and_respects_visibility(self) -> None:
         database = FakeDatabase()
         private_id = ObjectId()

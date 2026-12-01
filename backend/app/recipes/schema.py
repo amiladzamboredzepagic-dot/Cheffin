@@ -81,6 +81,7 @@ class PublicRecipe:
     image_url: str | None
     photo_content_type: str | None
     photo_base64: str | None
+    is_mine: bool
 
 
 @strawberry.type
@@ -227,7 +228,11 @@ class Query:
         return recipes
 
     @strawberry.field
-    async def public_recipes(self) -> list[PublicRecipe]:
+    async def public_recipes(self, info: strawberry.Info) -> list[PublicRecipe]:
+        user = getattr(info.context, "user", None)
+        owner_id = user.get("sub") if isinstance(user, dict) else None
+        if not isinstance(owner_id, str) or not owner_id:
+            owner_id = None
         cursor = get_database()["recipes"].find(
             {"is_private": False}
         ).sort("created_at", -1)
@@ -252,6 +257,7 @@ class Query:
                     photo_base64=(
                         b64encode(photo["data"]).decode("ascii") if photo else None
                     ),
+                    is_mine=owner_id is not None and document.get("owner_id") == owner_id,
                 )
             )
         return recipes
