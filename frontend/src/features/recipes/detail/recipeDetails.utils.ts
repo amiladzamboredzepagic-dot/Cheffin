@@ -43,6 +43,7 @@ export function toPublishedDetails(
   const recipe: PublishedDiscoveryRecipe = {
     [DISCOVERY_RECIPE_SOURCE_KEY]: DISCOVERY_RECIPE_SOURCE.PUBLISHED,
     id: queryRecipe.id,
+    isMine: queryRecipe.isMine,
     title: queryRecipe.title,
     description: queryRecipe.description,
     ingredients: queryRecipe.ingredients,

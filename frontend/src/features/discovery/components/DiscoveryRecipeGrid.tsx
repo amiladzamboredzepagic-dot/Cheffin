@@ -90,10 +90,12 @@ export function DiscoveryRecipeGrid({ recipes }: DiscoveryRecipeGridProps) {
               openLabel={t('discovery.viewRecipeTitle', { title })}
               openTarget="page"
               saved={published && savedRecipeIds.has(recipe.id)}
-              showSaveButton={published}
+              showSaveButton={published && !recipe.isMine}
               saveDisabled={saving || removing}
               onSavedChange={
-                published ? () => handleSaveChange(recipe) : undefined
+                published && !recipe.isMine
+                  ? () => handleSaveChange(recipe)
+                  : undefined
               }
             />
           )

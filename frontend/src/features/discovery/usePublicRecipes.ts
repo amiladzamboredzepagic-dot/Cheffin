@@ -1,5 +1,6 @@
 import { gql, type TypedDocumentNode } from '@apollo/client'
 import { useQuery } from '@apollo/client/react'
+import { useAuth } from '../../context/useAuth'
 import type {
   RecipeDifficulty,
   RecipeMealType,
@@ -26,10 +27,11 @@ interface PublicRecipe {
   imageUrl: string | null
   photoContentType: string | null
   photoBase64: string | null
+  isMine?: boolean
 }
 
 const PUBLIC_RECIPES = gql`
-  query PublicRecipes {
+  query PublicRecipes($includeOwnership: Boolean!) {
     publicRecipes {
       id
       title
@@ -45,12 +47,18 @@ const PUBLIC_RECIPES = gql`
       imageUrl
       photoContentType
       photoBase64
+      isMine @include(if: $includeOwnership)
     }
   }
-` as TypedDocumentNode<{ publicRecipes: PublicRecipe[] }>
+` as TypedDocumentNode<
+  { publicRecipes: PublicRecipe[] },
+  { includeOwnership: boolean }
+>
 
 export function usePublicRecipes(skip = false) {
+  const { isAuthenticated } = useAuth()
   const { data, loading, error } = useQuery(PUBLIC_RECIPES, {
+    variables: { includeOwnership: isAuthenticated },
     fetchPolicy: 'network-only',
     skip,
   })
@@ -59,6 +67,7 @@ export function usePublicRecipes(skip = false) {
     (recipe) => ({
       [DISCOVERY_RECIPE_SOURCE_KEY]: DISCOVERY_RECIPE_SOURCE.PUBLISHED,
       id: recipe.id,
+      isMine: recipe.isMine === true,
       title: recipe.title,
       description: recipe.description,
       ingredients: recipe.ingredients,

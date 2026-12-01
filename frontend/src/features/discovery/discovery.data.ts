@@ -34,6 +34,7 @@ export interface DiscoveryRecipe {
 
 export interface PublishedDiscoveryRecipe extends DiscoveryRecipe {
   [DISCOVERY_RECIPE_SOURCE_KEY]: typeof DISCOVERY_RECIPE_SOURCE.PUBLISHED
+  isMine: boolean
   title: string
   description: string
   ingredients: string[]
