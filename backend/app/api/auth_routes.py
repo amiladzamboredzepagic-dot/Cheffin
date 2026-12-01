@@ -137,6 +137,7 @@ def create_auth_response(
     )
     return {
         "access_token": access_token,
+        "user_id": str(user["_id"]),
         "token_type": "bearer",
         "first_name": first_name,
         "last_name": last_name,
@@ -185,6 +186,7 @@ async def update_profile_names(
     )
     result: dict[str, str | None] = {
         "access_token": access_token,
+        "user_id": subject,
         "first_name": names.first_name,
         "last_name": names.last_name,
         "role": role,
@@ -273,6 +275,7 @@ async def refresh_token(
     )
     return {
         "access_token": new_access_token,
+        "user_id": subject,
         "first_name": first_name,
         "last_name": last_name,
         "role": role,

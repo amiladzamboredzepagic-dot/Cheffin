@@ -86,9 +86,41 @@ class PublicRecipe:
 
 @strawberry.type
 class RecipeCreator:
+    id: str
     first_name: str | None
     last_name: str | None
     profile_image: str | None
+
+
+@strawberry.type
+class UserProfile:
+    id: str
+    first_name: str | None
+    last_name: str | None
+    profile_image: str | None
+    is_mine: bool
+    recipes: list[PublicRecipe]
+
+
+def to_public_recipe(document: dict[str, Any], owner_id: str | None) -> PublicRecipe:
+    photo = document.get("photo")
+    return PublicRecipe(
+        id=str(document["_id"]),
+        title=document["title"],
+        description=document["description"],
+        ingredients=document["ingredients"],
+        steps=document["steps"],
+        prep_time_minutes=document["prep_time_minutes"],
+        servings=document["servings"],
+        meal_type=document["meal_type"],
+        dietary_preferences=document.get("dietary_preferences") or [],
+        cuisine=document.get("cuisine"),
+        difficulty=document.get("difficulty"),
+        image_url=document.get("image_url"),
+        photo_content_type=photo["content_type"] if photo else None,
+        photo_base64=b64encode(photo["data"]).decode("ascii") if photo else None,
+        is_mine=owner_id is not None and document.get("owner_id") == owner_id,
+    )
 
 
 @strawberry.type
@@ -236,31 +268,35 @@ class Query:
         cursor = get_database()["recipes"].find(
             {"is_private": False}
         ).sort("created_at", -1)
-        recipes = []
-        async for document in cursor:
-            photo = document["photo"]
-            recipes.append(
-                PublicRecipe(
-                    id=str(document["_id"]),
-                    title=document["title"],
-                    description=document["description"],
-                    ingredients=document["ingredients"],
-                    steps=document["steps"],
-                    prep_time_minutes=document["prep_time_minutes"],
-                    servings=document["servings"],
-                    meal_type=document["meal_type"],
-                    dietary_preferences=document.get("dietary_preferences") or [],
-                    cuisine=document.get("cuisine"),
-                    difficulty=document.get("difficulty"),
-                    image_url=document.get("image_url"),
-                    photo_content_type=photo["content_type"] if photo else None,
-                    photo_base64=(
-                        b64encode(photo["data"]).decode("ascii") if photo else None
-                    ),
-                    is_mine=owner_id is not None and document.get("owner_id") == owner_id,
-                )
-            )
-        return recipes
+        return [to_public_recipe(document, owner_id) async for document in cursor]
+
+    @strawberry.field
+    async def user_profile(
+        self, info: strawberry.Info, user_id: str
+    ) -> UserProfile | None:
+        viewer_id = require_owner_id(info)
+        if not ObjectId.is_valid(user_id):
+            return None
+
+        database = get_database()
+        user = await database["users"].find_one(
+            {"_id": ObjectId(user_id)},
+            {"first_name": 1, "last_name": 1, "profile_image": 1},
+        )
+        if user is None:
+            return None
+        canonical_id = str(user["_id"])
+        cursor = database["recipes"].find(
+            {"owner_id": canonical_id, "is_private": False}
+        ).sort("created_at", -1)
+        return UserProfile(
+            id=canonical_id,
+            first_name=user.get("first_name"),
+            last_name=user.get("last_name"),
+            profile_image=user.get("profile_image"),
+            is_mine=canonical_id == viewer_id,
+            recipes=[to_public_recipe(document, viewer_id) async for document in cursor],
+        )
 
     @strawberry.field
     async def recipe_details(
@@ -317,6 +353,7 @@ class Query:
             is_mine=owner_id is not None and document.get("owner_id") == owner_id,
             creator=(
                 RecipeCreator(
+                    id=str(creator_document["_id"]),
                     first_name=creator_document.get("first_name"),
                     last_name=creator_document.get("last_name"),
                     profile_image=creator_document.get("profile_image"),

@@ -64,6 +64,7 @@ class AuthRoleResponseTests(unittest.IsolatedAsyncioTestCase):
             result = create_auth_response(user, request, Response())
 
         self.assertEqual(result["role"], ROLE_ADMIN)
+        self.assertEqual(result["user_id"], str(user["_id"]))
 
     async def test_refresh_returns_current_database_role(self) -> None:
         user_id = ObjectId()
@@ -89,6 +90,7 @@ class AuthRoleResponseTests(unittest.IsolatedAsyncioTestCase):
             result = await refresh_token(request, database)
 
         self.assertEqual(result["role"], ROLE_ADMIN)
+        self.assertEqual(result["user_id"], str(user_id))
         self.assertEqual(result["first_name"], "Ava")
         self.assertEqual(
             create_access_token.call_args.args[0]["role"],
@@ -125,6 +127,7 @@ class AuthRoleResponseTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(user["first_name"], "Maya")
         self.assertEqual(user["last_name"], "Green")
         self.assertEqual(result["access_token"], "updated-access")
+        self.assertEqual(result["user_id"], str(user_id))
         self.assertEqual(
             create_access_token.call_args.args[0],
             {
