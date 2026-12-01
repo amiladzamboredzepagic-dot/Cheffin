@@ -752,6 +752,82 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
             all(not recipe["isMine"] for recipe in anonymous.data["publicRecipes"])
         )
 
+    async def test_creator_profile_requires_auth_and_only_lists_published_recipes(self) -> None:
+        database = FakeDatabase()
+        creator_id = ObjectId()
+        database.users.documents = [{
+            "_id": creator_id,
+            "first_name": "Ava",
+            "last_name": "Cook",
+            "profile_image": "data:image/png;base64,example",
+            "email": "private@example.test",
+        }]
+        base = {
+            "description": "A recipe",
+            "ingredients": ["beans"],
+            "steps": ["Cook"],
+            "prep_time_minutes": 20,
+            "servings": 2,
+            "meal_type": "lunch",
+            "photo": None,
+            "created_at": datetime.now(timezone.utc),
+        }
+        database.recipes.documents = [
+            {**base, "_id": ObjectId(), "owner_id": str(creator_id), "title": "Public", "is_private": False},
+            {**base, "_id": ObjectId(), "owner_id": str(creator_id), "title": "Private", "is_private": True},
+            {**base, "_id": ObjectId(), "owner_id": str(ObjectId()), "title": "Other", "is_private": False},
+        ]
+        query = """
+            query Profile($id: String!) {
+              userProfile(userId: $id) {
+                id firstName lastName profileImage isMine
+                recipes { title isMine }
+              }
+            }
+        """
+        with patch("app.recipes.schema.get_database", return_value=database):
+            visitor = await schema.execute(
+                query,
+                variable_values={"id": str(creator_id)},
+                context_value=SimpleNamespace(user={"sub": "viewer"}),
+            )
+            owner = await schema.execute(
+                query,
+                variable_values={"id": str(creator_id)},
+                context_value=SimpleNamespace(user={"sub": str(creator_id)}),
+            )
+            anonymous = await schema.execute(
+                query,
+                variable_values={"id": str(creator_id)},
+                context_value=SimpleNamespace(user=None),
+            )
+            invalid = await schema.execute(
+                query,
+                variable_values={"id": "invalid"},
+                context_value=SimpleNamespace(user={"sub": "viewer"}),
+            )
+            missing = await schema.execute(
+                query,
+                variable_values={"id": str(ObjectId())},
+                context_value=SimpleNamespace(user={"sub": "viewer"}),
+            )
+
+        self.assertIsNone(visitor.errors)
+        self.assertEqual(visitor.data["userProfile"], {
+            "id": str(creator_id),
+            "firstName": "Ava",
+            "lastName": "Cook",
+            "profileImage": "data:image/png;base64,example",
+            "isMine": False,
+            "recipes": [{"title": "Public", "isMine": False}],
+        })
+        self.assertIsNone(owner.errors)
+        self.assertTrue(owner.data["userProfile"]["isMine"])
+        self.assertEqual(owner.data["userProfile"]["recipes"], [{"title": "Public", "isMine": True}])
+        self.assertIsNotNone(anonymous.errors)
+        self.assertIsNone(invalid.data["userProfile"])
+        self.assertIsNone(missing.data["userProfile"])
+
     async def test_recipe_details_fetches_by_id_and_respects_visibility(self) -> None:
         database = FakeDatabase()
         private_id = ObjectId()
@@ -881,7 +957,7 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
         query = """
             query RecipeDetails($id: String!) {
               recipeDetails(recipeId: $id) {
-                creator { firstName lastName profileImage }
+                creator { id firstName lastName profileImage }
               }
             }
         """
@@ -906,6 +982,7 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertIsNone(result.errors)
         self.assertEqual(result.data["recipeDetails"]["creator"], {
+            "id": str(creator_id),
             "firstName": "Ava",
             "lastName": "Cook",
             "profileImage": "data:image/png;base64,example",
