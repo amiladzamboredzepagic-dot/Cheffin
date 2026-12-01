@@ -1,3 +1,6 @@
+import base64
+import binascii
+
 from bson import ObjectId
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from motor.motor_asyncio import AsyncIOMotorDatabase
@@ -72,18 +75,45 @@ class ProfileNameUpdate(BaseModel):
 
     first_name: str = Field(min_length=1, max_length=80)
     last_name: str = Field(min_length=1, max_length=80)
+    profile_image: str | None = None
 
     @field_validator("first_name", "last_name")
     @classmethod
     def normalize_name_fields(cls, value: str) -> str:
         return normalize_name(value)
 
+    @field_validator("profile_image")
+    @classmethod
+    def validate_profile_image(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        prefix, separator, encoded = value.partition(",")
+        signatures = {
+            "data:image/jpeg;base64": b"\xff\xd8\xff",
+            "data:image/png;base64": b"\x89PNG\r\n\x1a\n",
+        }
+        signature = signatures.get(prefix)
+        max_bytes = 10 * 1024 * 1024
+        if (
+            not separator
+            or signature is None
+            or len(encoded) > ((max_bytes + 2) // 3) * 4
+        ):
+            raise ValueError("Profile image must be a JPEG or PNG of at most 10 MB")
+        try:
+            image = base64.b64decode(encoded, validate=True)
+        except (binascii.Error, ValueError) as error:
+            raise ValueError("Profile image must contain valid base64 data") from error
+        if len(image) > max_bytes or not image.startswith(signature):
+            raise ValueError("Profile image must be a JPEG or PNG of at most 10 MB")
+        return value
+
 
 def create_auth_response(
     user: dict,
     request: Request,
     response: Response,
-) -> dict[str, str]:
+) -> dict[str, str | None]:
     first_name = user.get("first_name", "")
     last_name = user.get("last_name", "")
     role = user.get("role", ROLE_CHEF)
@@ -111,6 +141,7 @@ def create_auth_response(
         "first_name": first_name,
         "last_name": last_name,
         "role": role,
+        "profile_image": user.get("profile_image"),
     }
 
 
@@ -130,14 +161,15 @@ async def update_profile_names(
 
     users = db["users"]
     user_id = ObjectId(subject)
+    updates: dict[str, str | None] = {
+        "first_name": names.first_name,
+        "last_name": names.last_name,
+    }
+    if "profile_image" in names.model_fields_set:
+        updates["profile_image"] = names.profile_image
     update_result = await users.update_one(
         {"_id": user_id},
-        {
-            "$set": {
-                "first_name": names.first_name,
-                "last_name": names.last_name,
-            }
-        },
+        {"$set": updates},
     )
     if update_result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Account not found")
@@ -151,12 +183,15 @@ async def update_profile_names(
             "last_name": names.last_name,
         }
     )
-    return {
+    result: dict[str, str | None] = {
         "access_token": access_token,
         "first_name": names.first_name,
         "last_name": names.last_name,
         "role": role,
     }
+    if "profile_image" in names.model_fields_set:
+        result["profile_image"] = names.profile_image
+    return result
 
 
 @router.post("/login")
@@ -241,6 +276,7 @@ async def refresh_token(
         "first_name": first_name,
         "last_name": last_name,
         "role": role,
+        "profile_image": user.get("profile_image"),
     }
 
 

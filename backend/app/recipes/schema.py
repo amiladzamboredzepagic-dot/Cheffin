@@ -84,6 +84,13 @@ class PublicRecipe:
 
 
 @strawberry.type
+class RecipeCreator:
+    first_name: str | None
+    last_name: str | None
+    profile_image: str | None
+
+
+@strawberry.type
 class RecipeDetails:
     id: str
     title: str
@@ -101,6 +108,7 @@ class RecipeDetails:
     photo_base64: str | None
     is_private: bool
     is_mine: bool
+    creator: RecipeCreator | None
 
 
 @strawberry.type
@@ -267,10 +275,20 @@ class Query:
             owner_id = None
             query["is_private"] = False
 
-        document = await get_database()["recipes"].find_one(query)
+        database = get_database()
+        document = await database["recipes"].find_one(query)
         if document is None:
             return None
 
+        creator_id = document.get("owner_id")
+        creator_document = (
+            await database["users"].find_one(
+                {"_id": ObjectId(creator_id)},
+                {"first_name": 1, "last_name": 1, "profile_image": 1},
+            )
+            if isinstance(creator_id, str) and ObjectId.is_valid(creator_id)
+            else None
+        )
         photo = document.get("photo")
         return RecipeDetails(
             id=str(document["_id"]),
@@ -291,6 +309,15 @@ class Query:
             ),
             is_private=document.get("is_private", True),
             is_mine=owner_id is not None and document.get("owner_id") == owner_id,
+            creator=(
+                RecipeCreator(
+                    first_name=creator_document.get("first_name"),
+                    last_name=creator_document.get("last_name"),
+                    profile_image=creator_document.get("profile_image"),
+                )
+                if creator_document is not None
+                else None
+            ),
         )
 
     @strawberry.field

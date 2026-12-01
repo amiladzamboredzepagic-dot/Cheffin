@@ -31,7 +31,7 @@ class FakeRecipeCollection:
         self.documents.append({**document, "_id": inserted_id})
         return SimpleNamespace(inserted_id=inserted_id)
 
-    async def find_one(self, query: dict) -> dict | None:
+    async def find_one(self, query: dict, projection: dict | None = None) -> dict | None:
         return next(
             (
                 document
@@ -139,6 +139,7 @@ class FakeDatabase:
         self.saved_recipes = FakeRecipeCollection()
         self.dietary_preferences = FakeUserMetadataCollection()
         self.cuisines = FakeUserMetadataCollection()
+        self.users = FakeRecipeCollection()
 
     def __getitem__(self, collection_name: str):
         if collection_name == "recipes":
@@ -149,6 +150,8 @@ class FakeDatabase:
             return self.dietary_preferences
         if collection_name == "cuisines":
             return self.cuisines
+        if collection_name == "users":
+            return self.users
         raise AssertionError(f"Unexpected collection: {collection_name}")
 
 
@@ -791,6 +794,62 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
                 "isMine": False,
             },
         )
+
+    async def test_published_recipe_exposes_creator_profile(self) -> None:
+        database = FakeDatabase()
+        creator_id = ObjectId()
+        recipe_id = ObjectId()
+        database.users.documents = [{
+            "_id": creator_id,
+            "first_name": "Ava",
+            "last_name": "Cook",
+            "profile_image": "data:image/png;base64,example",
+            "email": "private@example.test",
+        }]
+        database.recipes.documents = [{
+            "_id": recipe_id,
+            "owner_id": str(creator_id),
+            "title": "Soup",
+            "prep_time_minutes": 20,
+            "servings": 2,
+            "is_private": False,
+        }]
+        query = """
+            query RecipeDetails($id: String!) {
+              recipeDetails(recipeId: $id) {
+                creator { firstName lastName profileImage }
+              }
+            }
+        """
+        with patch("app.recipes.schema.get_database", return_value=database):
+            result = await schema.execute(
+                query,
+                variable_values={"id": str(recipe_id)},
+                context_value=SimpleNamespace(user=None),
+            )
+            database.users.documents.clear()
+            missing_creator = await schema.execute(
+                query,
+                variable_values={"id": str(recipe_id)},
+                context_value=SimpleNamespace(user=None),
+            )
+            database.recipes.documents[0]["is_private"] = True
+            private_recipe = await schema.execute(
+                query,
+                variable_values={"id": str(recipe_id)},
+                context_value=SimpleNamespace(user=None),
+            )
+
+        self.assertIsNone(result.errors)
+        self.assertEqual(result.data["recipeDetails"]["creator"], {
+            "firstName": "Ava",
+            "lastName": "Cook",
+            "profileImage": "data:image/png;base64,example",
+        })
+        self.assertIsNone(missing_creator.errors)
+        self.assertIsNone(missing_creator.data["recipeDetails"]["creator"])
+        self.assertIsNone(private_recipe.errors)
+        self.assertIsNone(private_recipe.data["recipeDetails"])
 
 
 if __name__ == "__main__":
