@@ -15,6 +15,7 @@ declare module '@mui/material/styles' {
     planner: string
     mealSlot: string
     recipeAccent: string
+    recipeAccentSelected: string
   }
   interface TypeText {
     detail: string
@@ -78,6 +79,7 @@ export function createAppTheme(mode: PaletteMode = 'light') {
         planner: isDark ? '#28312B' : '#E7ECDD',
         mealSlot: isDark ? '#2A2420' : '#F5F1E8',
         recipeAccent: isDark ? '#23352A' : '#E8EDDF',
+        recipeAccentSelected: '#356B4B',
       },
       divider: isDark ? '#493942' : '#DEDCCE',
       text: {

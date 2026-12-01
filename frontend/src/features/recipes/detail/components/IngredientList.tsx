@@ -4,22 +4,16 @@ import type { RecipeDetailIngredient } from '../recipeDetails.types'
 
 interface IngredientListProps {
   ingredients: RecipeDetailIngredient[]
-  servings: number
-  originalServings: number | null
   checkedIngredients: number[]
   onToggleIngredient: (index: number) => void
 }
 
 function formatAmount(amount: number): string {
-  return Number.isInteger(amount)
-    ? String(amount)
-    : String(Number(amount.toFixed(2)))
+  return String(Number(amount.toPrecision(12)))
 }
 
 export function IngredientList({
   ingredients,
-  servings,
-  originalServings,
   checkedIngredients,
   onToggleIngredient,
 }: IngredientListProps) {
@@ -87,11 +81,7 @@ export function IngredientList({
                   textDecoration: checked ? 'line-through' : 'none',
                 }}
               >
-                {formatAmount(
-                  (ingredient.amount * servings) /
-                    (originalServings ?? servings),
-                )}{' '}
-                {ingredient.unit}
+                {formatAmount(ingredient.amount)} {ingredient.unit}
               </Typography>
             )}
           </Stack>

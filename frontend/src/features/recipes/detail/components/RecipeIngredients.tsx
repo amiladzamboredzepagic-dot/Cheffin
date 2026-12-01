@@ -1,35 +1,29 @@
-import { useState, type Dispatch, type SetStateAction } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
 import { Box, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import type { RecipeDetailsData } from '../recipeDetails.types'
-import { IngredientList } from './IngredientList'
+import { IngredientScaling } from './IngredientScaling'
 import { ServingsSelector } from './ServingsSelector'
 
 interface RecipeIngredientsProps {
   recipe: RecipeDetailsData
-  servings: number
-  setServings: Dispatch<SetStateAction<number>>
+  multiplier: number
+  setMultiplier: Dispatch<SetStateAction<number>>
 }
 
 export function RecipeIngredients({
   recipe,
-  servings,
-  setServings,
+  multiplier,
+  setMultiplier,
 }: RecipeIngredientsProps) {
   const { t } = useTranslation()
-  const [checkedIngredients, setCheckedIngredients] = useState<number[]>([])
+  const originalServings = recipe.servings
   const canScaleIngredients =
-    recipe.servings !== null &&
-    recipe.servings > 0 &&
+    originalServings !== null &&
+    originalServings > 0 &&
     recipe.ingredients.length > 0 &&
     recipe.ingredients.every((item) => item.amount !== undefined)
-  const toggleIngredient = (index: number) => {
-    setCheckedIngredients((current) =>
-      current.includes(index)
-        ? current.filter((item) => item !== index)
-        : [...current, index],
-    )
-  }
+  const servings = (recipe.servings ?? 1) * multiplier
   return (
     <Box>
       <Stack
@@ -52,16 +46,24 @@ export function RecipeIngredients({
         >
           {t('recipeDetails.ingredientsTitle')}
         </Typography>
-        {canScaleIngredients && (
-          <ServingsSelector servings={servings} setServings={setServings} />
+        {canScaleIngredients && originalServings !== null && (
+          <ServingsSelector
+            servings={servings}
+            setServings={(update) =>
+              setMultiplier((current) => {
+                const previous = originalServings * current
+                const next =
+                  typeof update === 'function' ? update(previous) : update
+                return next / originalServings
+              })
+            }
+          />
         )}
       </Stack>
-      <IngredientList
+      <IngredientScaling
         ingredients={recipe.ingredients}
-        servings={servings}
-        originalServings={recipe.servings}
-        checkedIngredients={checkedIngredients}
-        onToggleIngredient={toggleIngredient}
+        multiplier={multiplier}
+        onMultiplierChange={setMultiplier}
       />
     </Box>
   )

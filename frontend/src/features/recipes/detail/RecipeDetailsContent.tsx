@@ -24,7 +24,8 @@ export function RecipeDetailsContent({
   recipe: RecipeDetailsData
 }) {
   const { t } = useTranslation()
-  const [servings, setServings] = useState(recipe.servings ?? 1)
+  const [multiplier, setMultiplier] = useState(1)
+  const servings = (recipe.servings ?? 1) * multiplier
   const [notice, setNotice] = useState('')
 
   const {
@@ -110,8 +111,8 @@ export function RecipeDetailsContent({
       >
         <RecipeIngredients
           recipe={recipe}
-          servings={servings}
-          setServings={setServings}
+          multiplier={multiplier}
+          setMultiplier={setMultiplier}
         />
         <RecipeInstructions recipe={recipe} />
       </Box>

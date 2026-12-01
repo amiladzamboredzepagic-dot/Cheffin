@@ -209,6 +209,8 @@
     "viewWeek": "View your week",
     "plannerUnavailable": "Meal planning is coming soon.",
     "ingredientsTitle": "Ingredients",
+    "scaleIngredients": "Scale ingredients",
+    "unscaledIngredients": "Some ingredient quantities could not be scaled. Check them before cooking.",
     "ingredientsUnavailable": "Ingredient details aren’t available for this recipe.",
     "instructionsUnavailable": "Preparation steps aren’t available for this recipe.",
     "increaseServings": "Increase servings",

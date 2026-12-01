@@ -212,6 +212,8 @@
     "viewWeek": "Pogledaj sedmicu",
     "plannerUnavailable": "Planiranje obroka uskoro stiže.",
     "ingredientsTitle": "Sastojci",
+    "scaleIngredients": "Prilagodi količinu sastojaka",
+    "unscaledIngredients": "Neke količine sastojaka nije bilo moguće prilagoditi. Provjerite ih prije kuhanja.",
     "ingredientsUnavailable": "Sastojci za ovaj recept nisu dostupni.",
     "instructionsUnavailable": "Koraci pripreme za ovaj recept nisu dostupni.",
     "increaseServings": "Povećaj broj porcija",

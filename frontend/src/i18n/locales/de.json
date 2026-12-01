@@ -209,6 +209,8 @@
     "viewWeek": "Wochenplan ansehen",
     "plannerUnavailable": "Die Essensplanung kommt bald.",
     "ingredientsTitle": "Zutaten",
+    "scaleIngredients": "Zutatenmengen anpassen",
+    "unscaledIngredients": "Einige Zutatenmengen konnten nicht angepasst werden. Bitte prüfe sie vor dem Kochen.",
     "ingredientsUnavailable": "Für dieses Rezept sind keine Zutatenangaben verfügbar.",
     "instructionsUnavailable": "Für dieses Rezept sind keine Zubereitungsschritte verfügbar.",
     "increaseServings": "Portionen erhöhen",
