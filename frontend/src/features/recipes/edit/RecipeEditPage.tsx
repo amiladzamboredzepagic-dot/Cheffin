@@ -92,7 +92,7 @@ export function RecipeEditPage() {
       : LIBRARY_ROUTES.MY_RECIPES
 
   if (loading) {
-    return <Loading label={t('library.loadingRecipes')} />
+    return <Loading label={t('library.loadingRecipes')} sx={{ flex: 1 }} />
   }
   if (error || !recipes) {
     return <Alert severity="error">{t('library.recipesError')}</Alert>

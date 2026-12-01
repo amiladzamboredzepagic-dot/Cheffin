@@ -33,7 +33,7 @@ export function RecipeDetailsPage() {
     : null
 
   if (loading) {
-    return <Loading label={t('recipeDetails.loading')} />
+    return <Loading label={t('recipeDetails.loading')} sx={{ flex: 1 }} />
   }
 
   if (!recipe) {
