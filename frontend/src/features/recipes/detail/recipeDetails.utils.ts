@@ -81,7 +81,17 @@ export function toPublishedDetails(
       name,
     })),
     steps: recipe.steps.map((description) => ({ description })),
-    creatorLabel: translate('recipeDetails.communityKitchen'),
+    creatorLabel:
+      [queryRecipe.creator?.firstName, queryRecipe.creator?.lastName]
+        .filter(Boolean)
+        .join(' ') || translate('recipeDetails.communityKitchen'),
+    creator: queryRecipe.creator
+      ? {
+          firstName: queryRecipe.creator.firstName,
+          lastName: queryRecipe.creator.lastName,
+          image: queryRecipe.creator.profileImage,
+        }
+      : undefined,
     initialSavedStatus,
     initialSavedCollectionName,
     saveSource: recipe,
@@ -110,6 +120,7 @@ export function getSavedRecipeNavigationState(
 export function toOwnedDetails(
   recipe: RecipeDetailsQueryRecipe,
   translate: (key: string) => string,
+  localProfileImage: string | null,
 ): RecipeDetailsData {
   return {
     id: recipe.id,
@@ -137,6 +148,14 @@ export function toOwnedDetails(
     })),
     steps: recipe.steps.map((description) => ({ description })),
     creatorLabel: translate('recipeDetails.yourKitchen'),
+    creator:
+      recipe.creator || localProfileImage
+        ? {
+            firstName: recipe.creator?.firstName ?? null,
+            lastName: recipe.creator?.lastName ?? null,
+            image: recipe.creator?.profileImage ?? localProfileImage,
+          }
+        : undefined,
     isDraft: recipe.isPrivate,
   }
 }

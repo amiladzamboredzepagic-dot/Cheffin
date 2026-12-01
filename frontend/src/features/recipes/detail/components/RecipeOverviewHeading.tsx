@@ -1,8 +1,9 @@
-import { Avatar, Box, Button, Stack, Typography } from '@mui/material'
+import { Box, Button, Stack, Typography } from '@mui/material'
 import { ArrowRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Chip } from '../../../../components/ui/chips/Chip'
+import { UserAvatar } from '../../../../components/ui/UserAvatar'
 import { getRecipeEditPath } from '../../edit/RecipeEditRoutes'
 import { RECIPE_DETAILS_SOURCE } from '../recipeDetails.constants'
 import type { RecipeDetailsData } from '../recipeDetails.types'
@@ -14,6 +15,7 @@ export function RecipeOverviewHeading({
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { state } = useLocation()
 
   return (
     <>
@@ -55,9 +57,14 @@ export function RecipeOverviewHeading({
         }}
       >
         <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-          <Avatar sx={{ width: 42, height: 42 }}>
-            {recipe.creatorLabel.slice(0, 1).toUpperCase()}
-          </Avatar>
+          <UserAvatar
+            firstName={
+              recipe.creator ? recipe.creator.firstName : recipe.creatorLabel
+            }
+            lastName={recipe.creator?.lastName}
+            imageUrl={recipe.creator?.image}
+            size={42}
+          />
           <Box>
             <Typography sx={{ fontSize: 14, fontWeight: 700 }}>
               {recipe.creatorLabel}
@@ -67,7 +74,11 @@ export function RecipeOverviewHeading({
         {recipe.source === RECIPE_DETAILS_SOURCE.MINE && (
           <Button
             endIcon={<ArrowRight size={15} />}
-            onClick={() => navigate(getRecipeEditPath(recipe.id))}
+            onClick={() =>
+              navigate(getRecipeEditPath(recipe.id), {
+                state: { fromRecipeDetails: true, recipeDetailsState: state },
+              })
+            }
             sx={{ color: 'primary.light', fontSize: 12 }}
           >
             {t('recipeDetails.editRecipe')}

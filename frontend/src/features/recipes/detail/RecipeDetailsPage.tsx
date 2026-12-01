@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { FeedbackSnackbar } from '../../../components/ui/feedback/FeedbackSnackbar'
 import { Loading } from '../../../components/ui/feedback/Loading'
+import { readSavedProfile } from '../../profile/profileStorage'
 import {
   getSavedRecipeNavigationState,
   toOwnedDetails,
@@ -22,7 +23,7 @@ export function RecipeDetailsPage() {
   const queriedRecipe = data?.recipeDetails
   const recipe = queriedRecipe
     ? queriedRecipe.isMine
-      ? toOwnedDetails(queriedRecipe, (key) => t(key))
+      ? toOwnedDetails(queriedRecipe, (key) => t(key), readSavedProfile().image)
       : toPublishedDetails(
           queriedRecipe,
           (key) => t(key),

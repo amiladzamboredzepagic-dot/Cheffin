@@ -1,7 +1,6 @@
 import type { SavedProfile } from './profile.types'
 
 const PROFILE_STORAGE_KEY = 'cheffin.profile'
-export const PROFILE_UPDATED_EVENT = 'cheffin:profile-updated'
 
 export function readSavedProfile(): SavedProfile {
   try {
@@ -18,11 +17,9 @@ export function readSavedProfile(): SavedProfile {
   }
 }
 
-export function readSavedProfileImage(): string | null {
-  return readSavedProfile().image
-}
-
 export function saveProfile(profile: SavedProfile): void {
-  localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile))
-  window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT))
+  localStorage.setItem(
+    PROFILE_STORAGE_KEY,
+    JSON.stringify({ description: profile.description }),
+  )
 }

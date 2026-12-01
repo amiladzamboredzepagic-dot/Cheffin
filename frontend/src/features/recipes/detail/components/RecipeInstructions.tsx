@@ -1,47 +1,22 @@
-import { useState } from 'react'
-import { Alert, Box, Button, Stack, Typography } from '@mui/material'
+import { Alert, Box, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import type { RecipeDetailsData } from '../recipeDetails.types'
 
 export function RecipeInstructions({ recipe }: { recipe: RecipeDetailsData }) {
   const { t } = useTranslation()
-  const [cookingMode, setCookingMode] = useState(false)
   return (
     <Box>
-      <Stack
-        direction="row"
+      <Typography
+        component="h2"
         sx={{
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 2,
           mb: 2.5,
+          fontFamily: (theme) => theme.typography.fontFamilySerif,
+          fontSize: 28,
+          color: 'text.label',
         }}
       >
-        <Typography
-          component="h2"
-          sx={{
-            fontFamily: (theme) => theme.typography.fontFamilySerif,
-            fontSize: 28,
-            color: 'text.label',
-          }}
-        >
-          {t('recipeDetails.methodTitle')}
-        </Typography>
-        {recipe.steps.length > 0 && (
-          <Button
-            onClick={() => setCookingMode((current) => !current)}
-            sx={{
-              color: 'primary.light',
-              fontSize: 12,
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {cookingMode
-              ? t('recipeDetails.exitCookingMode')
-              : t('recipeDetails.startCookingMode')}
-          </Button>
-        )}
-      </Stack>
+        {t('recipeDetails.methodTitle')}
+      </Typography>
       {recipe.steps.length > 0 ? (
         <Stack spacing={2.25}>
           {recipe.steps.map((step, index) => (
@@ -51,9 +26,9 @@ export function RecipeInstructions({ recipe }: { recipe: RecipeDetailsData }) {
               spacing={2}
               sx={{
                 alignItems: 'flex-start',
-                p: cookingMode ? 1.5 : 0,
+                p: 1.5,
                 borderRadius: 2,
-                bgcolor: cookingMode ? 'background.paper' : 'transparent',
+                bgcolor: 'background.paper',
               }}
             >
               <Box
@@ -80,7 +55,7 @@ export function RecipeInstructions({ recipe }: { recipe: RecipeDetailsData }) {
                 <Typography
                   sx={{
                     color: 'text.secondary',
-                    fontSize: cookingMode ? 16 : 13,
+                    fontSize: 16,
                     lineHeight: 1.7,
                   }}
                 >

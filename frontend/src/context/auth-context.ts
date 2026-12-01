@@ -4,6 +4,7 @@ export interface AuthResponse {
   access_token: string
   first_name?: string
   last_name?: string
+  profile_image?: string | null
   role: string
 }
 
@@ -14,6 +15,7 @@ export interface AuthContextValue {
   isAuthenticated: boolean
   firstName: string | null
   lastName: string | null
+  profileImage: string | null
   role: string | null
   isAdmin: boolean
   login: (email: string, password: string) => Promise<AuthResponse>
@@ -23,7 +25,11 @@ export interface AuthContextValue {
     firstName: string,
     lastName: string,
   ) => Promise<AuthResponse>
-  updateProfileNames: (firstName: string, lastName: string) => Promise<void>
+  updateProfileNames: (
+    firstName: string,
+    lastName: string,
+    profileImage: string | null,
+  ) => Promise<void>
   loginLoading: boolean
   registerLoading: boolean
   logout: () => Promise<void>

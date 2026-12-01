@@ -1,9 +1,8 @@
-import { Button, Stack } from '@mui/material'
-import { ArrowRight, Bookmark } from 'lucide-react'
+import { Stack } from '@mui/material'
+import { Bookmark } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { ActionButton } from '../../../../components/ui/actions/ActionButton'
-import { getRecipeEditPath } from '../../edit/RecipeEditRoutes'
 import { RECIPE_DETAILS_SOURCE } from '../recipeDetails.constants'
 import type { RecipeDetailsData } from '../recipeDetails.types'
 
@@ -59,21 +58,6 @@ export function RecipeOverviewActions({
           }
           sx={{ alignSelf: 'flex-start', maxWidth: '100%', px: 2.5, py: 1.25 }}
         />
-      )}
-      {recipe.source === RECIPE_DETAILS_SOURCE.MINE && (
-        <Button
-          variant="outlined"
-          startIcon={<ArrowRight size={17} />}
-          onClick={() => navigate(getRecipeEditPath(recipe.id))}
-          sx={{
-            flex: 1,
-            py: 1.25,
-            borderColor: 'divider',
-            color: 'text.label',
-          }}
-        >
-          {t('recipeDetails.editRecipe')}
-        </Button>
       )}
     </Stack>
   )

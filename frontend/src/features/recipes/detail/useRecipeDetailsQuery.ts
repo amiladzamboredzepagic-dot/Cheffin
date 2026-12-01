@@ -19,6 +19,11 @@ export interface RecipeDetailsQueryRecipe {
   photoBase64: string | null
   isPrivate: boolean
   isMine: boolean
+  creator: {
+    firstName: string | null
+    lastName: string | null
+    profileImage: string | null
+  } | null
 }
 
 interface RecipeDetailsQueryData {
@@ -44,6 +49,11 @@ const RECIPE_DETAILS = gql`
       photoBase64
       isPrivate
       isMine
+      creator {
+        firstName
+        lastName
+        profileImage
+      }
     }
   }
 ` as TypedDocumentNode<RecipeDetailsQueryData, { recipeId: string }>

@@ -1,11 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FeedbackSnackbar } from '../../../components/ui/feedback/FeedbackSnackbar'
 import { useAuth } from '../../../context/useAuth'
-import {
-  PROFILE_UPDATED_EVENT,
-  readSavedProfileImage,
-} from '../../profile/profileStorage'
 import { NavbarAuthenticatedActions } from './NavbarAuthenticatedActions'
 import { NavbarGuestActions } from './NavbarGuestActions'
 
@@ -16,23 +12,10 @@ interface NavbarAuthProps {
 
 export function NavbarAuth({ onLogin, onCreateAccount }: NavbarAuthProps) {
   const { t } = useTranslation()
-  const { accessToken, firstName, lastName, isAdmin, logout } = useAuth()
+  const { accessToken, firstName, lastName, profileImage, isAdmin, logout } =
+    useAuth()
 
   const [logoutError, setLogoutError] = useState(false)
-  const [profileImage, setProfileImage] = useState(readSavedProfileImage)
-
-  useEffect(() => {
-    const refreshProfileImage = () => {
-      setProfileImage(readSavedProfileImage())
-    }
-    window.addEventListener(PROFILE_UPDATED_EVENT, refreshProfileImage)
-    window.addEventListener('storage', refreshProfileImage)
-    return () => {
-      window.removeEventListener(PROFILE_UPDATED_EVENT, refreshProfileImage)
-      window.removeEventListener('storage', refreshProfileImage)
-    }
-  }, [])
-
   const handleLogout = async () => {
     try {
       await logout()

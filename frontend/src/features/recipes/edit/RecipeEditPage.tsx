@@ -11,18 +11,28 @@ import { LIBRARY_ROUTES } from '../../library/LibraryRoutes'
 import { useMyRecipesQuery } from '../../library/hooks/useMyRecipesQuery'
 import { CreateRecipePage as Page } from '../create/RecipeCreatePage.styles'
 import { WriteYourOwnRecipe } from '../create/components/WriteYourOwnRecipe'
+import { getRecipeDetailsPath } from '../detail/RecipeDetailsRoutes'
 import type { MyRecipe } from '../../library/hooks/useMyRecipesQuery'
 
 interface RecipeEditPageLocationState {
   returnTo?: unknown
+  fromRecipeDetails?: unknown
+  recipeDetailsState?: unknown
 }
 
 interface RecipeEditorProps {
   recipe: MyRecipe
   returnTo: string
+  fromRecipeDetails: boolean
+  recipeDetailsState: unknown
 }
 
-function RecipeEditor({ recipe, returnTo }: RecipeEditorProps) {
+function RecipeEditor({
+  recipe,
+  returnTo,
+  fromRecipeDetails,
+  recipeDetailsState,
+}: RecipeEditorProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [selectedCollectionId, setSelectedCollectionId] = useState(
@@ -56,7 +66,14 @@ function RecipeEditor({ recipe, returnTo }: RecipeEditorProps) {
         initialRecipe={recipe}
         selectedCollectionId={selectedCollectionId}
         onCollectionChange={setSelectedCollectionId}
-        onEditComplete={() => navigate(returnTo, { replace: true })}
+        onEditComplete={() =>
+          fromRecipeDetails
+            ? navigate(getRecipeDetailsPath(recipe.id), {
+                replace: true,
+                state: recipeDetailsState,
+              })
+            : navigate(returnTo, { replace: true })
+        }
       />
     </Page>
   )
@@ -86,5 +103,12 @@ export function RecipeEditPage() {
     return <Alert severity="error">{t('library.recipeNotFound')}</Alert>
   }
 
-  return <RecipeEditor recipe={recipe} returnTo={returnTo} />
+  return (
+    <RecipeEditor
+      recipe={recipe}
+      returnTo={returnTo}
+      fromRecipeDetails={state?.fromRecipeDetails === true}
+      recipeDetailsState={state?.recipeDetailsState}
+    />
+  )
 }

@@ -20,6 +20,9 @@ function isAuthResponse(data: unknown): data is AuthResponse {
     typeof data.access_token === 'string' &&
     (!('first_name' in data) || typeof data.first_name === 'string') &&
     (!('last_name' in data) || typeof data.last_name === 'string') &&
+    (!('profile_image' in data) ||
+      data.profile_image === null ||
+      typeof data.profile_image === 'string') &&
     'role' in data &&
     typeof data.role === 'string'
   )
@@ -40,6 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [accessToken, setAccessToken] = useState<string | null>(null)
   const [firstName, setFirstName] = useState<string | null>(null)
   const [lastName, setLastName] = useState<string | null>(null)
+  const [profileImage, setProfileImage] = useState<string | null>(null)
   const [role, setRole] = useState<string | null>(null)
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [authMode, setAuthMode] = useState<AuthMode>('login')
@@ -65,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           updateAccessToken(data.access_token)
           setFirstName(data.first_name || null)
           setLastName(data.last_name || null)
+          setProfileImage(data.profile_image ?? null)
           setRole(data.role)
         }
       } catch (error) {
@@ -105,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     updateAccessToken(data.access_token)
     setFirstName(data.first_name || null)
     setLastName(data.last_name || null)
+    setProfileImage(data.profile_image ?? null)
     setRole(data.role)
     return data
   }
@@ -138,7 +144,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const updateProfileNames = async (firstName: string, lastName: string) => {
+  const updateProfileNames = async (
+    firstName: string,
+    lastName: string,
+    profileImage: string | null,
+  ) => {
     if (!accessToken) {
       throw new Error('Cannot update profile names without authentication')
     }
@@ -153,6 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       body: JSON.stringify({
         first_name: firstName,
         last_name: lastName,
+        profile_image: profileImage,
       }),
     })
 
@@ -164,6 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     updateAccessToken(data.access_token)
     setFirstName(data.first_name || null)
     setLastName(data.last_name || null)
+    setProfileImage(data.profile_image ?? null)
     setRole(data.role)
   }
 
@@ -181,6 +193,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     updateAccessToken(null)
     setFirstName(null)
     setLastName(null)
+    setProfileImage(null)
     setRole(null)
   }
 
@@ -209,6 +222,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: Boolean(accessToken),
         firstName,
         lastName,
+        profileImage,
         role,
         isAdmin: role === USER_ROLES.ADMIN,
         login,

@@ -24,7 +24,7 @@ export function ProfilePage({ isOwnProfile = true }: ProfilePageProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const { firstName, lastName, updateProfileNames } = useAuth()
+  const { firstName, lastName, profileImage, updateProfileNames } = useAuth()
   const [savedProfile, setSavedProfile] =
     useState<SavedProfile>(readSavedProfile)
   const [editOpen, setEditOpen] = useState(false)
@@ -49,6 +49,7 @@ export function ProfilePage({ isOwnProfile = true }: ProfilePageProps) {
 
   const displayName =
     [firstName, lastName].filter(Boolean).join(' ') || t('profile.defaultName')
+  const profile = { ...savedProfile, image: profileImage ?? savedProfile.image }
   const publishedRecipes = (allRecipes ?? []).filter(
     (recipe) => !recipe.isPrivate,
   )
@@ -58,7 +59,7 @@ export function ProfilePage({ isOwnProfile = true }: ProfilePageProps) {
     lastName: nextLastName,
     ...profile
   }: ProfileEditValues) => {
-    await updateProfileNames(nextFirstName, nextLastName)
+    await updateProfileNames(nextFirstName, nextLastName, profile.image)
     saveProfile(profile)
     setSavedProfile(profile)
     setEditOpen(false)
@@ -72,7 +73,7 @@ export function ProfilePage({ isOwnProfile = true }: ProfilePageProps) {
           displayName={displayName}
           firstName={firstName}
           lastName={lastName}
-          profile={savedProfile}
+          profile={profile}
           recipeCount={publishedRecipes.length}
           collectionCount={collections.length}
           isOwnProfile={isOwnProfile}
@@ -100,7 +101,7 @@ export function ProfilePage({ isOwnProfile = true }: ProfilePageProps) {
       {editOpen && (
         <ProfileEditDialog
           open
-          profile={savedProfile}
+          profile={profile}
           firstName={firstName}
           lastName={lastName}
           onClose={() => setEditOpen(false)}

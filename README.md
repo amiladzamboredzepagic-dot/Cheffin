@@ -97,6 +97,12 @@ status filters and an action to publish drafts. Discovery shows published
 recipes alongside samples; published recipes do not yet have dietary, cuisine,
 difficulty, or rating data, and bookmarks there are temporary. Mutations
 require a bearer access token, as provided by the existing sign-in flow.
+
+Published recipe details show the creator's name and profile photo. Profile
+photos are saved to the account when the profile is saved; JPEG and PNG images
+up to 10 MB are supported. To share a photo previously saved only in the
+browser, open the profile editor and save the profile.
+
 ## Recipe importing
 
 The authenticated recipe editor can import YouTube videos with English,

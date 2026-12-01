@@ -34,6 +34,11 @@ export interface RecipeDetailsData {
     fat: string
   }
   creatorLabel: string
+  creator?: {
+    firstName: string | null
+    lastName: string | null
+    image: string | null
+  }
   isDraft?: boolean
   saveSource?: PublishedDiscoveryRecipe
 }
