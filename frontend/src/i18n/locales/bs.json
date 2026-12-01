@@ -216,8 +216,6 @@
     "instructionsUnavailable": "Koraci pripreme za ovaj recept nisu dostupni.",
     "increaseServings": "Povećaj broj porcija",
     "decreaseServings": "Smanji broj porcija",
-    "addShoppingList": "Dodaj na listu za kupovinu",
-    "shoppingListNotice": "Odabrano sastojaka: {{count}}. Liste za kupovinu uskoro stižu.",
     "methodTitle": "Priprema",
     "stepLabel": "Korak {{count}}",
     "editRecipe": "Uredi recept",

@@ -213,8 +213,6 @@
     "instructionsUnavailable": "Preparation steps aren’t available for this recipe.",
     "increaseServings": "Increase servings",
     "decreaseServings": "Decrease servings",
-    "addShoppingList": "Add to shopping list",
-    "shoppingListNotice": "{{count}} ingredients selected. Shopping lists are coming soon.",
     "methodTitle": "Method",
     "stepLabel": "Step {{count}}",
     "editRecipe": "Edit recipe",

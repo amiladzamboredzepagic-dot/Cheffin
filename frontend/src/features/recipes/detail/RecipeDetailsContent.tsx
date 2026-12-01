@@ -79,7 +79,8 @@ export function RecipeDetailsContent({
       sx={{
         color: 'text.primary',
         backgroundColor: 'background.default',
-        p: 0,
+        p: { xs: 0, sm: 0, md: 0 },
+        mt: -2,
       }}
     >
       <RecipeDetailsOverview
@@ -111,7 +112,6 @@ export function RecipeDetailsContent({
           recipe={recipe}
           servings={servings}
           setServings={setServings}
-          setNotice={setNotice}
         />
         <RecipeInstructions recipe={recipe} />
       </Box>

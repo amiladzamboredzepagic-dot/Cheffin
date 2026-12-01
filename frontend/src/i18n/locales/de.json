@@ -213,8 +213,6 @@
     "instructionsUnavailable": "Für dieses Rezept sind keine Zubereitungsschritte verfügbar.",
     "increaseServings": "Portionen erhöhen",
     "decreaseServings": "Portionen verringern",
-    "addShoppingList": "Zur Einkaufsliste hinzufügen",
-    "shoppingListNotice": "{{count}} Zutaten ausgewählt. Einkaufslisten kommen bald.",
     "methodTitle": "Zubereitung",
     "stepLabel": "Schritt {{count}}",
     "editRecipe": "Rezept bearbeiten",

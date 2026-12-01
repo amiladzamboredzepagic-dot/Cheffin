@@ -14,9 +14,12 @@ declare module '@mui/material/styles' {
     accent: string
     planner: string
     mealSlot: string
+    recipeAccent: string
   }
   interface TypeText {
     detail: string
+    recipePrimary: string
+    recipeSecondary: string
     label?: string
     placeholder?: string
   }
@@ -74,12 +77,15 @@ export function createAppTheme(mode: PaletteMode = 'light') {
         accent: isDark ? '#3D2731' : '#F5E5EA',
         planner: isDark ? '#28312B' : '#E7ECDD',
         mealSlot: isDark ? '#2A2420' : '#F5F1E8',
+        recipeAccent: isDark ? '#23352A' : '#E8EDDF',
       },
       divider: isDark ? '#493942' : '#DEDCCE',
       text: {
         primary: isDark ? '#F5EBEF' : '#2C2025',
         secondary: isDark ? '#C6B7BE' : '#787A6B',
         detail: isDark ? '#B7A7AE' : '#686D5D',
+        recipePrimary: isDark ? '#F5EBEF' : '#293E30',
+        recipeSecondary: isDark ? '#C6B7BE' : '#293E30',
         label: isDark ? '#F1E2E8' : '#3E2530',
         placeholder: isDark ? '#B9AAB0' : '#666D5A',
       },

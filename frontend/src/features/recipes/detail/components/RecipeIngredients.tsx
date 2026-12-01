@@ -1,6 +1,5 @@
 import { useState, type Dispatch, type SetStateAction } from 'react'
-import { Box, Button, Stack, Typography } from '@mui/material'
-import { ShoppingBasket } from 'lucide-react'
+import { Box, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import type { RecipeDetailsData } from '../recipeDetails.types'
 import { IngredientList } from './IngredientList'
@@ -10,18 +9,15 @@ interface RecipeIngredientsProps {
   recipe: RecipeDetailsData
   servings: number
   setServings: Dispatch<SetStateAction<number>>
-  setNotice: (notice: string) => void
 }
 
 export function RecipeIngredients({
   recipe,
   servings,
   setServings,
-  setNotice,
 }: RecipeIngredientsProps) {
   const { t } = useTranslation()
   const [checkedIngredients, setCheckedIngredients] = useState<number[]>([])
-  const selectedIngredientCount = checkedIngredients.length
   const canScaleIngredients =
     recipe.servings !== null &&
     recipe.servings > 0 &&
@@ -67,28 +63,6 @@ export function RecipeIngredients({
         checkedIngredients={checkedIngredients}
         onToggleIngredient={toggleIngredient}
       />
-      {recipe.ingredients.length > 0 && (
-        <Button
-          fullWidth
-          variant="outlined"
-          startIcon={<ShoppingBasket size={17} />}
-          onClick={() =>
-            setNotice(
-              t('recipeDetails.shoppingListNotice', {
-                count: selectedIngredientCount || recipe.ingredients.length,
-              }),
-            )
-          }
-          sx={{
-            mt: 2,
-            py: 1.2,
-            borderColor: 'divider',
-            color: 'text.label',
-          }}
-        >
-          {t('recipeDetails.addShoppingList')}
-        </Button>
-      )}
     </Box>
   )
 }

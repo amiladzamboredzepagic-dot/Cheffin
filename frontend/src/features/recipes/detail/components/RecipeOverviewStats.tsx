@@ -63,7 +63,7 @@ export function RecipeOverviewStats({
               height: 42,
               flexShrink: 0,
               borderRadius: 1.5,
-              bgcolor: 'success.light',
+              bgcolor: 'background.recipeAccent',
               color: 'success.main',
             }}
           >

@@ -42,21 +42,29 @@ export function RecipeInstructions({ recipe }: { recipe: RecipeDetailsData }) {
                   display: 'grid',
                   placeItems: 'center',
                   borderRadius: '50%',
-                  bgcolor: 'success.light',
+                  bgcolor: 'background.recipeAccent',
                   color: 'success.main',
-                  fontSize: 13,
+                  fontFamily: (theme) => theme.typography.fontFamilySerif,
+                  fontSize: 'subtitle1.fontSize',
                 }}
               >
                 {index + 1}
               </Box>
               <Box>
-                <Typography sx={{ mb: 0.75, fontSize: 14, fontWeight: 700 }}>
+                <Typography
+                  sx={{
+                    mb: 0.75,
+                    color: 'text.recipePrimary',
+                    fontSize: 14,
+                    fontWeight: 700,
+                  }}
+                >
                   {step.title ||
                     t('recipeDetails.stepLabel', { count: index + 1 })}
                 </Typography>
                 <Typography
                   sx={{
-                    color: 'text.secondary',
+                    color: 'text.recipeSecondary',
                     fontSize: 16,
                     lineHeight: 1.7,
                   }}

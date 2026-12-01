@@ -71,8 +71,8 @@ export function IngredientList({
             <Typography
               sx={{
                 flex: 1,
-                color: 'text.primary',
-                fontSize: 'body2.fontSize',
+                color: 'text.recipePrimary',
+                fontSize: 'body1.fontSize',
                 textDecoration: checked ? 'line-through' : 'none',
               }}
             >
@@ -82,8 +82,8 @@ export function IngredientList({
               <Typography
                 sx={{
                   flexShrink: 0,
-                  color: 'text.secondary',
-                  fontSize: 'caption.fontSize',
+                  color: 'text.recipeSecondary',
+                  fontSize: 'body1.fontSize',
                   textDecoration: checked ? 'line-through' : 'none',
                 }}
               >
