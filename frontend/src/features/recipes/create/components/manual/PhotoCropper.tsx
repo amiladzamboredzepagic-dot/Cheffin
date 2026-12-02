@@ -78,6 +78,8 @@ interface PhotoCropperProps {
   sourcePhoto: File
   imageUrl: string
   copy: PhotoCropCopy
+  aspect?: number
+  cropShape?: 'rect' | 'round'
   tooLargeMessage: string
   maxSizeBytes: number
   onCancel: () => void
@@ -88,6 +90,8 @@ export function PhotoCropper({
   sourcePhoto,
   imageUrl,
   copy,
+  aspect = 1,
+  cropShape = 'round',
   tooLargeMessage,
   maxSizeBytes,
   onCancel,
@@ -119,7 +123,7 @@ export function PhotoCropper({
 
       onSave(croppedPhoto)
     } catch (cropError) {
-      console.error('Failed to crop profile photo:', cropError)
+      console.error('Failed to crop photo:', cropError)
       setError(copy.failed)
     } finally {
       setCropping(false)
@@ -135,8 +139,8 @@ export function PhotoCropper({
           zoom={zoom}
           minZoom={1}
           maxZoom={3}
-          aspect={1}
-          cropShape="round"
+          aspect={aspect}
+          cropShape={cropShape}
           onCropChange={setCrop}
           onZoomChange={setZoom}
           onCropComplete={(_, area) => setCroppedAreaPixels(area)}

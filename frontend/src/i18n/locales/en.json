@@ -359,6 +359,7 @@
     "choosePhoto": "Choose a dish photo",
     "photoTooLarge": "Choose an image smaller than 10 MB.",
     "photoInvalidType": "Choose a JPG or PNG image.",
+    "cropPending": "Save or cancel the photo crop before saving the recipe.",
     "chooseFile": "Choose file",
     "useCamera": "Use camera",
     "detailsTitle": "The little details",

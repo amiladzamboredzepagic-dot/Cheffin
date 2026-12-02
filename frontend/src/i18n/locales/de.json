@@ -359,6 +359,7 @@
     "choosePhoto": "Gerichtsfoto auswählen",
     "photoTooLarge": "Wähle ein Bild unter 10 MB aus.",
     "photoInvalidType": "Wähle ein JPG- oder PNG-Bild aus.",
+    "cropPending": "Speichere oder verwirf den Bildzuschnitt, bevor du das Rezept speicherst.",
     "chooseFile": "Datei auswählen",
     "useCamera": "Kamera verwenden",
     "detailsTitle": "Die kleinen Details",

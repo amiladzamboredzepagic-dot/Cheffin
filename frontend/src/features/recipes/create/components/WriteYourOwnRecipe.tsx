@@ -8,6 +8,7 @@ import {
   ManualRecipeColumn,
   ManualRecipeGrid,
   ManualRecipeLayout,
+  ManualSectionHint,
 } from './WriteYourOwnRecipe.styles'
 import { IngredientsSection } from './manual/IngredientsSection'
 import { MethodSection } from './manual/MethodSection'
@@ -18,10 +19,7 @@ import { RecipeDetailsSection } from './manual/RecipeDetailsSection'
 import { RecipePreferencesSection } from './manual/RecipePreferencesSection'
 import { useRecipeMetadataQuery } from '../../hooks/useRecipeMetadataQuery'
 import { RECIPE_MEAL_TYPES } from '../../recipeMetadata'
-import type {
-  RecipeDifficulty,
-  RecipeMealType,
-} from '../../recipeMetadata'
+import type { RecipeDifficulty, RecipeMealType } from '../../recipeMetadata'
 import { useCreateRecipeMutation } from '../hooks/useCreateRecipeMutation'
 import { useUpdateRecipeMutation } from '../hooks/useUpdateRecipeMutation'
 import { encodePhoto } from '../utils/encodePhoto'
@@ -113,6 +111,7 @@ export function WriteYourOwnRecipe({
     initialRecipe?.difficulty ?? null,
   )
   const [photo, setPhoto] = useState<File | null>(null)
+  const [croppingPhoto, setCroppingPhoto] = useState(false)
   const [photoResetKey, setPhotoResetKey] = useState(0)
   const [feedback, setFeedback] = useState<RecipeFeedback | null>(null)
   const [submitting, setSubmitting] = useState<RecipeAction | null>(null)
@@ -146,7 +145,7 @@ export function WriteYourOwnRecipe({
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!canSubmitRecipe) return
+    if (!canSubmitRecipe || croppingPhoto) return
 
     const publish =
       event.nativeEvent.submitter instanceof HTMLButtonElement &&
@@ -176,9 +175,7 @@ export function WriteYourOwnRecipe({
       } else {
         await createRecipe({ ...recipeInput, publish })
         resetForm()
-        setFeedback(
-          publish ? RECIPE_FEEDBACK.PUBLISHED : RECIPE_FEEDBACK.SAVED,
-        )
+        setFeedback(publish ? RECIPE_FEEDBACK.PUBLISHED : RECIPE_FEEDBACK.SAVED)
       }
     } catch (error) {
       console.error(
@@ -222,9 +219,18 @@ export function WriteYourOwnRecipe({
               existingPhotoUrl={
                 initialRecipe?.photoBase64 && initialRecipe.photoContentType
                   ? `data:${initialRecipe.photoContentType};base64,${initialRecipe.photoBase64}`
-                  : initialRecipe?.imageUrl ?? null
+                  : (initialRecipe?.imageUrl ?? null)
               }
               onPhotoChange={setPhoto}
+              cropCopy={{
+                apply: t('profile.cropApply'),
+                cancel: t('common.cancel'),
+                zoom: t('profile.cropZoom'),
+                failed: t('profile.cropFailed'),
+              }}
+              cropAspect={16 / 9}
+              cropShape="rect"
+              onCroppingChange={setCroppingPhoto}
             />
             <RecipeDetailsSection
               prepTime={prepTime}
@@ -256,12 +262,21 @@ export function WriteYourOwnRecipe({
           </ManualRecipeColumn>
         </ManualRecipeGrid>
 
+        {croppingPhoto && (
+          <ManualSectionHint role="status">
+            {t('recipeCreate.cropPending')}
+          </ManualSectionHint>
+        )}
         <Flex align="stretch" wrap="wrap" gap={2}>
           <ActionButton
             type="submit"
             value={RECIPE_ACTION.SAVE}
             disabled={
-              !canSubmitRecipe || loading || updating || submitting !== null
+              !canSubmitRecipe ||
+              croppingPhoto ||
+              loading ||
+              updating ||
+              submitting !== null
             }
             text={
               <>
@@ -283,7 +298,12 @@ export function WriteYourOwnRecipe({
             <ActionButton
               type="submit"
               value={RECIPE_ACTION.PUBLISH}
-              disabled={!canSubmitRecipe || loading || submitting !== null}
+              disabled={
+                !canSubmitRecipe ||
+                croppingPhoto ||
+                loading ||
+                submitting !== null
+              }
               text={t(
                 submitting === RECIPE_ACTION.PUBLISH
                   ? 'recipeCreate.publishing'

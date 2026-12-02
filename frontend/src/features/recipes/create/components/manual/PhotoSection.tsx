@@ -41,6 +41,9 @@ interface PhotoSectionProps {
   onPhotoChange: (photo: File) => void
   copy?: Partial<PhotoSectionCopy>
   cropCopy?: PhotoCropCopy
+  cropAspect?: number
+  cropShape?: 'rect' | 'round'
+  onCroppingChange?: (cropping: boolean) => void
   inputBackground?: boolean
 }
 
@@ -50,6 +53,9 @@ function PhotoSectionView({
   onPhotoChange,
   copy,
   cropCopy,
+  cropAspect,
+  cropShape,
+  onCroppingChange,
   inputBackground = false,
 }: PhotoSectionProps) {
   const { t } = useTranslation()
@@ -125,6 +131,7 @@ function PhotoSectionView({
         file: selectedPhoto,
         url: URL.createObjectURL(selectedPhoto),
       })
+      onCroppingChange?.(true)
     } else {
       onPhotoChange(selectedPhoto)
       setPreviewUrl(URL.createObjectURL(selectedPhoto))
@@ -150,6 +157,7 @@ function PhotoSectionView({
     onPhotoChange(croppedPhoto)
     setPreviewUrl(URL.createObjectURL(croppedPhoto))
     setCropSource(null)
+    onCroppingChange?.(false)
     setError('')
   }
 
@@ -183,18 +191,25 @@ function PhotoSectionView({
         />
         {cropSource && cropCopy ? (
           <PhotoCropper
+            key={cropSource.url}
             sourcePhoto={cropSource.file}
             imageUrl={cropSource.url}
             copy={cropCopy}
+            aspect={cropAspect}
+            cropShape={cropShape}
             tooLargeMessage={photoCopy.tooLarge}
             maxSizeBytes={MAX_PHOTO_SIZE_BYTES}
-            onCancel={() => setCropSource(null)}
+            onCancel={() => {
+              setCropSource(null)
+              onCroppingChange?.(false)
+            }}
             onSave={handleCroppedPhoto}
           />
         ) : photoPreviewUrl ? (
           <ManualPhotoPreview
             src={photoPreviewUrl}
             alt={photo?.name ?? photoCopy.title}
+            sx={cropShape === 'rect' ? { objectFit: 'contain' } : undefined}
           />
         ) : (
           <>

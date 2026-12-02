@@ -362,6 +362,7 @@
     "choosePhoto": "Odaberite fotografiju jela",
     "photoTooLarge": "Odaberite sliku manju od 10 MB.",
     "photoInvalidType": "Odaberite JPG ili PNG sliku.",
+    "cropPending": "Sačuvajte ili otkažite izrezivanje fotografije prije spremanja recepta.",
     "chooseFile": "Odaberite datoteku",
     "useCamera": "Koristite kameru",
     "detailsTitle": "Mali detalji",
