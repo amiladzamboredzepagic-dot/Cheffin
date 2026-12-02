@@ -97,6 +97,7 @@ export function LibraryPage() {
           collections={collections}
           loading={loading}
           hasError={Boolean(error)}
+          isCollectionRoute={isCollectionRoute}
           onSearchChange={setSearch}
           selectedCollection={selectedCollection}
           onCollectionSelect={(collection) => {

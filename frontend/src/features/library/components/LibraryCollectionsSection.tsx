@@ -24,9 +24,11 @@ export function LibraryCollectionsSection({
   onCollectionSelect,
 }: LibraryCollectionsSectionProps) {
   const { t } = useTranslation()
-  const { recipes, error: recipeImagesError } = useCollectionRecipeImagesQuery(
-    loading || collections.length === 0,
-  )
+  const {
+    recipes,
+    loading: recipeImagesLoading,
+    error: recipeImagesError,
+  } = useCollectionRecipeImagesQuery(loading || collections.length === 0)
   const matchingCollections = collections.filter((collection) =>
     matchesSearch(collection.name, search),
   )
@@ -36,7 +38,7 @@ export function LibraryCollectionsSection({
       <SectionTitle id="library-collections-heading">
         {t('library.yourCollections')}
       </SectionTitle>
-      {loading ? (
+      {loading || recipeImagesLoading ? (
         <Loading label={t('library.loadingCollections')} sx={{ mt: 2 }} />
       ) : hasError ? (
         <Alert severity="error" sx={{ mt: 2 }}>

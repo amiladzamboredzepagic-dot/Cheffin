@@ -73,12 +73,16 @@ export function MyRecipesResults({
         </Alert>
       )}
       {recipes.length === 0 && visibleSavedRecipes.length === 0 ? (
-        savedLoading && collectionId ? (
+        savedLoading &&
+        collectionId &&
+        filter !== RECIPE_STATUS_FILTER.DRAFTS ? (
           <Loading
             label={t('library.loadingSavedRecipes')}
             sx={{ mt: 2, minHeight: 0, py: 1.5 }}
           />
-        ) : savedError && collectionId ? null : (
+        ) : savedError &&
+          collectionId &&
+          filter !== RECIPE_STATUS_FILTER.DRAFTS ? null : (
           <Box sx={{ mt: 2 }}>
             <Description>
               {t(
@@ -120,6 +124,14 @@ export function MyRecipesResults({
               ))}
             </RecipeGrid>
           )}
+          {savedLoading &&
+            collectionId &&
+            filter !== RECIPE_STATUS_FILTER.DRAFTS && (
+              <Loading
+                label={t('library.loadingSavedRecipes')}
+                sx={{ mt: 2, minHeight: 0, py: 1.5 }}
+              />
+            )}
         </>
       )}
     </>

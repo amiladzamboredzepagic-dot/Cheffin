@@ -32,13 +32,14 @@ const COLLECTION_RECIPE_IMAGES = gql`
 }>
 
 export function useCollectionRecipeImagesQuery(skip = false) {
-  const { data, error } = useQuery(COLLECTION_RECIPE_IMAGES, {
+  const { data, loading, error } = useQuery(COLLECTION_RECIPE_IMAGES, {
     fetchPolicy: 'network-only',
     skip,
   })
 
   return {
     recipes: [...(data?.myRecipes ?? []), ...(data?.mySavedRecipes ?? [])],
+    loading,
     error,
   }
 }

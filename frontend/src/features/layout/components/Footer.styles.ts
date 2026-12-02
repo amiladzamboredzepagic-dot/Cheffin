@@ -5,6 +5,8 @@ export const FooterContainer = styled(Flex)(({ theme }) => ({
   width: '100%',
   height: '70px',
   boxSizing: 'border-box',
+  marginTop: 'auto',
+  flexShrink: 0,
   paddingInline: theme.spacing(2),
   backgroundColor: theme.palette.background.default,
   borderTop: `1px solid ${theme.palette.divider}`,

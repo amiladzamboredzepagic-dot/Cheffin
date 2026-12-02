@@ -1,6 +1,7 @@
 import type { RecipeCollection } from '../../recipes/create/hooks/useMyCollectionsQuery'
 import { useTranslation } from 'react-i18next'
 import { SearchField } from '../../../components/ui/forms/SearchField'
+import { Loading } from '../../../components/ui/feedback/Loading'
 import { Content } from '../LibraryPage.styles'
 import { LibraryCollectionsSection } from './LibraryCollectionsSection'
 import { LibraryRecipesSection } from './LibraryRecipesSection'
@@ -12,6 +13,7 @@ interface LibraryContentProps {
   collections: RecipeCollection[]
   loading: boolean
   hasError: boolean
+  isCollectionRoute: boolean
   onSearchChange: (search: string) => void
   selectedCollection: RecipeCollection | null
   onCollectionSelect: (collection: RecipeCollection) => void
@@ -24,6 +26,7 @@ export function LibraryContent({
   collections,
   loading,
   hasError,
+  isCollectionRoute,
   onSearchChange,
   selectedCollection,
   onCollectionSelect,
@@ -37,28 +40,34 @@ export function LibraryContent({
       id="library-panel"
       aria-labelledby={`library-tab-${tab}`}
     >
-      {tab !== LIBRARY_TAB.RECIPES && !selectedCollection && (
+      {isCollectionRoute && loading ? (
+        <Loading label={t('library.loadingCollections')} />
+      ) : (
         <>
-          <SearchField
-            value={search}
-            onChange={onSearchChange}
-            placeholder={t('library.searchCollections')}
-          />
-          <LibraryCollectionsSection
-            collections={collections}
-            search={search}
-            loading={loading}
-            hasError={hasError}
-            onCollectionSelect={onCollectionSelect}
-          />
+          {tab !== LIBRARY_TAB.RECIPES && !selectedCollection && (
+            <>
+              <SearchField
+                value={search}
+                onChange={onSearchChange}
+                placeholder={t('library.searchCollections')}
+              />
+              <LibraryCollectionsSection
+                collections={collections}
+                search={search}
+                loading={loading}
+                hasError={hasError}
+                onCollectionSelect={onCollectionSelect}
+              />
+            </>
+          )}
+          {(tab !== LIBRARY_TAB.COLLECTIONS || selectedCollection) && (
+            <LibraryRecipesSection
+              tab={tab}
+              selectedCollection={selectedCollection}
+              onCollectionClear={onCollectionClear}
+            />
+          )}
         </>
-      )}
-      {(tab !== LIBRARY_TAB.COLLECTIONS || selectedCollection) && (
-        <LibraryRecipesSection
-          tab={tab}
-          selectedCollection={selectedCollection}
-          onCollectionClear={onCollectionClear}
-        />
       )}
     </Content>
   )
