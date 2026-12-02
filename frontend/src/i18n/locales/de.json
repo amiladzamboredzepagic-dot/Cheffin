@@ -1,4 +1,18 @@
 {
+  "mealPlanner": {
+    "planningComingSoon": "Essensplanung folgt bald",
+    "previousWeek": "Vorherige Woche",
+    "nextWeek": "Nächste Woche",
+    "previousMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "today": "Heute",
+    "weekView": "Wochenansicht",
+    "monthView": "Monatsansicht",
+    "calendarView": "Kalenderansicht",
+    "calendar": "Essensplaner-Kalender",
+    "openWeek": "Woche mit {{date}} öffnen",
+    "emptyMeal": "Keine Mahlzeit geplant"
+  },
   "library": {
     "eyebrow": "Dein eigenes kleines Kochbuch",
     "description": "Gute Funde, an einem Ort. Bereit, wenn du es bist.",

@@ -1,4 +1,18 @@
 {
+  "mealPlanner": {
+    "planningComingSoon": "Meal planning coming soon",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today",
+    "weekView": "Week view",
+    "monthView": "Month view",
+    "calendarView": "Calendar view",
+    "calendar": "Meal planner calendar",
+    "openWeek": "Open week containing {{date}}",
+    "emptyMeal": "No meal planned"
+  },
   "library": {
     "eyebrow": "Your own little cookbook",
     "description": "Good finds, kept together. Ready when you are.",

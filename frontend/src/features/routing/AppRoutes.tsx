@@ -10,6 +10,7 @@ import { DiscoveryPage } from '../discovery/DiscoveryPage'
 import { getProfileRouteElements } from '../profile/ProfileRoutes'
 import { AdminPage } from '../admin/AdminPage'
 import { AdminRoute } from './AdminRoute'
+import { MealPlannerPage } from '../meal-planner/MealPlannerPage'
 
 export function AppRoutes() {
   const libraryPage = (
@@ -22,6 +23,7 @@ export function AppRoutes() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/explore" element={<DiscoveryPage />} />
+      <Route path="/meal-planner" element={<MealPlannerPage />} />
       {getProfileRouteElements()}
       <Route
         path="/admin"

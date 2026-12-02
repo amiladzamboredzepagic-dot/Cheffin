@@ -36,6 +36,9 @@ export function Navbar({ onLogin, onCreateAccount }: NavbarProps) {
         <NavigationLink to="/explore">
           {t('navigation.discover')}
         </NavigationLink>
+        <NavigationLink to="/meal-planner">
+          {t('navigation.mealPlanner')}
+        </NavigationLink>
         {isAuthenticated && (
           <NavigationLink to="/library">
             {t('navigation.myLibrary')}

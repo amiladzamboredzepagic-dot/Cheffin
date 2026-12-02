@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createServer } from 'vite'
+import {
+  addDays,
+  addMonths,
+  dateKey,
+  monthDates,
+  weekDates,
+} from '../src/features/meal-planner/calendarDates.ts'
+
+test('calendar dates cross month and year boundaries on Monday-based weeks', () => {
+  assert.deepEqual(weekDates(new Date(2027, 0, 1)).map(dateKey), [
+    '2026-12-28',
+    '2026-12-29',
+    '2026-12-30',
+    '2026-12-31',
+    '2027-01-01',
+    '2027-01-02',
+    '2027-01-03',
+  ])
+  assert.equal(dateKey(addDays(new Date(2026, 11, 31), 1)), '2027-01-01')
+  assert.equal(dateKey(addMonths(new Date(2024, 0, 31), 1)), '2024-02-29')
+  assert.equal(dateKey(addMonths(new Date(2025, 0, 31), 1)), '2025-02-28')
+  assert.equal(dateKey(addMonths(new Date(2026, 0, 31), -1)), '2025-12-31')
+})
+
+test('month grid includes complete weeks without skipping dates', () => {
+  const days = monthDates(new Date(2026, 1, 15))
+  assert.equal(days.length, 35)
+  assert.equal(dateKey(days[0]), '2026-01-26')
+  assert.equal(dateKey(days.at(-1)), '2026-03-01')
+  assert.equal(monthDates(new Date(2026, 2, 1)).length, 42)
+  assert.equal(monthDates(new Date(2021, 1, 1)).length, 28)
+})
+
+test('calendar renders active navigation and no shopping list', async () => {
+  const server = await createServer({
+    server: { middlewareMode: true, hmr: false },
+    appType: 'custom',
+  })
+
+  try {
+    const { default: i18n } = await server.ssrLoadModule('/src/i18n/index.ts')
+    await i18n.changeLanguage('en')
+    const { MealPlannerPage } = await server.ssrLoadModule(
+      '/src/features/meal-planner/MealPlannerPage.tsx',
+    )
+    const markup = renderToStaticMarkup(createElement(MealPlannerPage))
+
+    assert.match(markup, /aria-label="Previous week"/)
+    assert.match(markup, /aria-label="Next week"/)
+    assert.match(markup, /aria-label="Calendar view"/)
+    assert.match(markup, /Meal planning coming soon/)
+    assert.doesNotMatch(markup, / disabled=""/)
+    assert.doesNotMatch(markup, /shopping list/i)
+
+    const { MealPlannerWeekView } = await server.ssrLoadModule(
+      '/src/features/meal-planner/components/MealPlannerWeekView.tsx',
+    )
+    const { MealPlannerMonthView } = await server.ssrLoadModule(
+      '/src/features/meal-planner/components/MealPlannerMonthView.tsx',
+    )
+    const selectedDate = new Date(2026, 10, 4)
+    const week = weekDates(selectedDate)
+    const weekMarkup = renderToStaticMarkup(
+      createElement(MealPlannerWeekView, { days: week, today: selectedDate }),
+    )
+    const monthMarkup = renderToStaticMarkup(
+      createElement(MealPlannerMonthView, {
+        days: monthDates(selectedDate),
+        week,
+        selectedDate,
+        today: selectedDate,
+        onSelectDate: () => {},
+      }),
+    )
+    assert.equal((weekMarkup.match(/No meal planned/g) ?? []).length, 21)
+    assert.doesNotMatch(weekMarkup + monthMarkup, /quinoa|salmon|pesto|toast/i)
+    assert.doesNotMatch(weekMarkup + monthMarkup, /<img /)
+  } finally {
+    await server.close()
+  }
+})

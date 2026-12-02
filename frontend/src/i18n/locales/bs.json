@@ -1,4 +1,18 @@
 {
+  "mealPlanner": {
+    "planningComingSoon": "Planiranje obroka uskoro",
+    "previousWeek": "Prethodna sedmica",
+    "nextWeek": "Naredna sedmica",
+    "previousMonth": "Prethodni mjesec",
+    "nextMonth": "Naredni mjesec",
+    "today": "Danas",
+    "weekView": "Sedmični pregled",
+    "monthView": "Mjesečni pregled",
+    "calendarView": "Prikaz kalendara",
+    "calendar": "Kalendar planera obroka",
+    "openWeek": "Otvori sedmicu koja sadrži {{date}}",
+    "emptyMeal": "Nema planiranog obroka"
+  },
   "library": {
     "eyebrow": "Tvoja mala kuharica",
     "description": "Dobri recepti, na jednom mjestu. Spremni kad i ti.",
