@@ -828,6 +828,99 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(invalid.data["userProfile"])
         self.assertIsNone(missing.data["userProfile"])
 
+    async def test_youtube_source_survives_edit_and_is_visible_in_details(self) -> None:
+        database = FakeDatabase()
+        source_url = "https://www.youtube.com/watch?v=abcdefghijk"
+        recipe_input = {
+            "title": "Imported recipe",
+            "ingredients": ["beans"],
+            "steps": ["Cook"],
+            "prepTimeMinutes": 20,
+            "servings": 2,
+            "mealType": "lunch",
+            "sourceUrl": source_url,
+            "publish": True,
+        }
+        with patch("app.recipes.schema.get_database", return_value=database):
+            created = await schema.execute(
+                """mutation Create($input: CreateRecipeInput!) {
+                    createRecipe(input: $input) { id }
+                }""",
+                variable_values={"input": recipe_input},
+                context_value=SimpleNamespace(user={"sub": "owner"}),
+            )
+            self.assertIsNone(created.errors)
+            recipe_id = created.data["createRecipe"]["id"]
+            updated = await schema.execute(
+                """mutation Update($id: String!, $input: UpdateRecipeInput!) {
+                    updateRecipe(recipeId: $id, input: $input)
+                }""",
+                variable_values={
+                    "id": recipe_id,
+                    "input": {
+                        key: value for key, value in recipe_input.items()
+                        if key not in ("sourceUrl", "publish")
+                    },
+                },
+                context_value=SimpleNamespace(user={"sub": "owner"}),
+            )
+            self.assertIsNone(updated.errors)
+            for user in ({"sub": "owner"}, None):
+                with self.subTest(user=user):
+                    details = await schema.execute(
+                        """query Details($id: String!) {
+                            recipeDetails(recipeId: $id) { sourceUrl }
+                        }""",
+                        variable_values={"id": recipe_id},
+                        context_value=SimpleNamespace(user=user),
+                    )
+                    self.assertIsNone(details.errors)
+                    self.assertEqual(details.data["recipeDetails"]["sourceUrl"], source_url)
+
+    async def test_legacy_youtube_thumbnail_recovers_source_in_details(self) -> None:
+        database = FakeDatabase()
+        recipe_id = ObjectId()
+        database.recipes.documents.append({
+            "_id": recipe_id,
+            "owner_id": "owner",
+            "title": "Legacy recipe",
+            "prep_time_minutes": 20,
+            "servings": 2,
+            "image_url": "https://img.youtube.com/vi/abcdefghijk/hqdefault.jpg",
+            "is_private": False,
+        })
+        query = """query Details($id: String!) {
+            recipeDetails(recipeId: $id) { sourceUrl }
+        }"""
+        with patch("app.recipes.schema.get_database", return_value=database):
+            result = await schema.execute(
+                query,
+                variable_values={"id": str(recipe_id)},
+                context_value=SimpleNamespace(user=None),
+            )
+            self.assertIsNone(result.errors)
+            self.assertEqual(
+                result.data["recipeDetails"]["sourceUrl"],
+                "https://www.youtube.com/watch?v=abcdefghijk",
+            )
+            database.recipes.documents[0]["source_url"] = None
+            result = await schema.execute(
+                query,
+                variable_values={"id": str(recipe_id)},
+                context_value=SimpleNamespace(user=None),
+            )
+            self.assertIsNone(result.errors)
+            self.assertIsNone(result.data["recipeDetails"]["sourceUrl"])
+            del database.recipes.documents[0]["source_url"]
+            database.recipes.documents[0]["image_url"] = "https://example.com/image.jpg"
+            result = await schema.execute(
+                query,
+                variable_values={"id": str(recipe_id)},
+                context_value=SimpleNamespace(user=None),
+            )
+            self.assertIsNone(result.errors)
+            self.assertIsNone(result.data["recipeDetails"]["sourceUrl"])
+
     async def test_recipe_details_fetches_by_id_and_respects_visibility(self) -> None:
         database = FakeDatabase()
         private_id = ObjectId()

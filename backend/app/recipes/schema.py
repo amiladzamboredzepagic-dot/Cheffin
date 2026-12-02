@@ -1,5 +1,6 @@
 from base64 import b64encode
 from datetime import datetime, timezone
+import re
 from typing import Any
 
 import strawberry
@@ -137,6 +138,7 @@ class RecipeDetails:
     cuisine: str | None
     difficulty: str | None
     image_url: str | None
+    source_url: str | None
     photo_content_type: str | None
     photo_base64: str | None
     is_private: bool
@@ -332,6 +334,19 @@ class Query:
             else None
         )
         photo = document.get("photo")
+        source_url = document.get("source_url")
+        if "source_url" not in document:
+            image_url = document.get("image_url")
+            match = (
+                re.fullmatch(
+                    r"https://img\.youtube\.com/vi/([A-Za-z0-9_-]{11})/hqdefault\.jpg",
+                    image_url,
+                )
+                if isinstance(image_url, str)
+                else None
+            )
+            if match:
+                source_url = f"https://www.youtube.com/watch?v={match.group(1)}"
         return RecipeDetails(
             id=str(document["_id"]),
             title=document["title"],
@@ -345,6 +360,7 @@ class Query:
             cuisine=document.get("cuisine"),
             difficulty=document.get("difficulty"),
             image_url=document.get("image_url"),
+            source_url=source_url,
             photo_content_type=photo["content_type"] if photo else None,
             photo_base64=(
                 b64encode(photo["data"]).decode("ascii") if photo else None
@@ -457,6 +473,7 @@ class CreateRecipeInput:
     cuisine: str | None = None
     difficulty: str | None = None
     image_url: str | None = None
+    source_url: str | None = None
     photo_base64: str | None = None
     photo_content_type: str | None = None
     collection_id: str | None = None
@@ -709,6 +726,7 @@ class Mutation:
                     "cuisine": input.cuisine,
                     "difficulty": input.difficulty,
                     "image_url": input.image_url,
+                    "source_url": input.source_url,
                     "photo_base64": input.photo_base64,
                     "photo_content_type": input.photo_content_type,
                 }
@@ -751,6 +769,7 @@ class Mutation:
             "cuisine": recipe_data.cuisine,
             "difficulty": recipe_data.difficulty,
             "image_url": recipe_data.image_url,
+            "source_url": recipe_data.source_url,
             "photo": (
                 {
                     "content_type": recipe_data.photo_content_type,

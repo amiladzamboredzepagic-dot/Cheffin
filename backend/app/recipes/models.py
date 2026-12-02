@@ -40,6 +40,7 @@ class RecipeCreateData(BaseModel):
     cuisine: Cuisine | None = None
     difficulty: Difficulty | None = None
     image_url: str | None = Field(default=None, max_length=2048)
+    source_url: str | None = Field(default=None, max_length=2048)
     photo_base64: str | None = None
     photo_content_type: Literal["image/jpeg", "image/png"] | None = None
 
@@ -58,6 +59,15 @@ class RecipeCreateData(BaseModel):
             or parsed.fragment
         ):
             raise ValueError("Image URL must be a YouTube thumbnail URL")
+        return value
+
+    @field_validator("source_url")
+    @classmethod
+    def validate_source_url(cls, value: str | None) -> str | None:
+        if value is not None and not re.fullmatch(
+            r"https://www\.youtube\.com/watch\?v=[A-Za-z0-9_-]{11}", value
+        ):
+            raise ValueError("Source URL must be a canonical YouTube video URL")
         return value
 
     @field_validator("ingredients", mode="before")

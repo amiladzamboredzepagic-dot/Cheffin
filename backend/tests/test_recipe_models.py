@@ -46,6 +46,25 @@ class RecipeCreateDataTests(unittest.TestCase):
                         {**self.valid_recipe, "image_url": invalid_url}
                     )
 
+    def test_validates_youtube_source_url(self) -> None:
+        source_url = "https://www.youtube.com/watch?v=abcdefghijk"
+        recipe = RecipeCreateData.model_validate(
+            {**self.valid_recipe, "source_url": source_url}
+        )
+        self.assertEqual(recipe.source_url, source_url)
+
+        for invalid_url in (
+            "javascript:alert(1)",
+            "https://www.youtube.com.evil.example/watch?v=abcdefghijk",
+            "http://www.youtube.com/watch?v=abcdefghijk",
+            "https://www.youtube.com/watch?v=abcdefghijk&other=1",
+        ):
+            with self.subTest(invalid_url=invalid_url):
+                with self.assertRaises(ValidationError):
+                    RecipeCreateData.model_validate(
+                        {**self.valid_recipe, "source_url": invalid_url}
+                    )
+
     def test_requires_title_ingredient_and_positive_integer_details(self) -> None:
         for invalid_fields in (
             {"title": "   "},
