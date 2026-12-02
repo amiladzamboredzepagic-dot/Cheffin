@@ -15,6 +15,7 @@ export interface RecipeDetailsQueryRecipe {
   cuisine: string | null
   difficulty: RecipeDifficulty | null
   imageUrl: string | null
+  sourceUrl: string | null
   photoContentType: string | null
   photoBase64: string | null
   isPrivate: boolean
@@ -46,6 +47,7 @@ const RECIPE_DETAILS = gql`
       cuisine
       difficulty
       imageUrl
+      sourceUrl
       photoContentType
       photoBase64
       isPrivate

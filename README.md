@@ -111,6 +111,8 @@ a recipe draft from those captions; review it in the editor before saving it to
 your personal library. If captions are unavailable, the backend downloads the
 video audio and transcribes it with OpenAI; YouTube may block
 caption or audio retrieval from the backend.
+Saved imports link to the source video in recipe details. Older imports can
+show the link when their original YouTube thumbnail is still available.
 
 ## Frontend commands
 

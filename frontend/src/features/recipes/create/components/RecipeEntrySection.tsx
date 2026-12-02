@@ -102,6 +102,7 @@ export function RecipeEntrySection({
         cuisine: draft.cuisine,
         difficulty: draft.difficulty,
         imageUrl: draft.imageUrl || null,
+        sourceUrl: draft.sourceUrl,
         photoBase64: null,
         photoContentType: null,
         collectionId: selectedCollectionId || null,

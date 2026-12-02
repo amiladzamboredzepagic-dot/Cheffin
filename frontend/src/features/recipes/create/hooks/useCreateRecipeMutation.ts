@@ -25,6 +25,7 @@ export interface CreateRecipeInput {
   cuisine: string | null
   difficulty: RecipeDifficulty | null
   imageUrl: string | null
+  sourceUrl?: string | null
   photoBase64: string | null
   photoContentType: string | null
   collectionId: string | null

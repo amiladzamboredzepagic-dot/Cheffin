@@ -1,6 +1,7 @@
 import { Alert, Box, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import type { RecipeDetailsData } from '../recipeDetails.types'
+import { RecipeSourceLink } from './RecipeSourceLink'
 
 export function RecipeInstructions({ recipe }: { recipe: RecipeDetailsData }) {
   const { t } = useTranslation()
@@ -85,6 +86,7 @@ export function RecipeInstructions({ recipe }: { recipe: RecipeDetailsData }) {
           {t('recipeDetails.nutritionNote')}
         </Typography>
       )}
+      {recipe.sourceUrl && <RecipeSourceLink sourceUrl={recipe.sourceUrl} />}
     </Box>
   )
 }

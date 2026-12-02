@@ -19,6 +19,7 @@ export interface RecipeDetailsData {
   title: string
   description: string
   imageUrl: string
+  sourceUrl?: string | null
   minutes: number | null
   servings: number | null
   difficulty: string | null

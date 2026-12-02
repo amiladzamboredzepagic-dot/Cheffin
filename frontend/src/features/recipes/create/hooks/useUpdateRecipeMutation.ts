@@ -2,7 +2,7 @@ import { gql, type TypedDocumentNode } from '@apollo/client'
 import { useMutation } from '@apollo/client/react'
 import type { CreateRecipeInput } from './useCreateRecipeMutation'
 
-type UpdateRecipeInput = Omit<CreateRecipeInput, 'publish'>
+type UpdateRecipeInput = Omit<CreateRecipeInput, 'publish' | 'sourceUrl'>
 
 interface UpdateRecipeVariables {
   recipeId: string

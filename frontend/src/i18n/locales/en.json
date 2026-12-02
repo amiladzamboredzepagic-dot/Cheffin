@@ -216,6 +216,8 @@
     "increaseServings": "Increase servings",
     "decreaseServings": "Decrease servings",
     "methodTitle": "Method",
+    "videoReference": "Recipe video:",
+    "watchOnYoutube": "Watch on YouTube",
     "stepLabel": "Step {{count}}",
     "editRecipe": "Edit recipe",
     "communityKitchen": "Community recipe",
