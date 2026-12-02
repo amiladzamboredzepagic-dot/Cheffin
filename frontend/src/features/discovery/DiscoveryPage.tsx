@@ -73,12 +73,6 @@ export function DiscoveryPage() {
       />
       {loading && <Loading label={t('discovery.loadingPublished')} />}
       {error && <Alert severity="error">{t('discovery.publishedError')}</Alert>}
-      {metadataLoading && (
-        <Loading
-          label={t('discovery.loadingDietaryPreferences')}
-          sx={{ minHeight: 0, py: 1.5 }}
-        />
-      )}
       {metadataError && (
         <Alert severity="error">
           {t('discovery.dietaryPreferencesUnavailable')}
@@ -91,6 +85,7 @@ export function DiscoveryPage() {
           cuisines={cuisines}
           customCuisines={customCuisines}
           difficulties={difficulties}
+          metadataLoading={metadataLoading}
           filters={filters}
           onFiltersChange={setFilters}
         />

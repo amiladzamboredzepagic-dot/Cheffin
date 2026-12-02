@@ -8,6 +8,7 @@ interface DiscoveryFiltersSidebarProps {
   cuisines: string[]
   customCuisines: string[]
   difficulties: string[]
+  metadataLoading: boolean
   filters: DiscoveryFilters
   onFiltersChange: Dispatch<SetStateAction<DiscoveryFilters>>
 }
@@ -18,6 +19,7 @@ export function DiscoveryFiltersSidebar({
   cuisines,
   customCuisines,
   difficulties,
+  metadataLoading,
   filters,
   onFiltersChange,
 }: DiscoveryFiltersSidebarProps) {
@@ -29,6 +31,7 @@ export function DiscoveryFiltersSidebar({
         cuisines={cuisines}
         customCuisines={customCuisines}
         difficulties={difficulties}
+        metadataLoading={metadataLoading}
         filters={filters}
         onFiltersChange={onFiltersChange}
       />

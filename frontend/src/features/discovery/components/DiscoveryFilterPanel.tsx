@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Loading } from '../../../components/ui/feedback/Loading'
 import { SectionIntroductionTitle } from '../../../components/ui/layout/SectionIntroduction.styles'
 import { FilterHeader, FilterPanel, ResetButton } from '../DiscoveryPage.styles'
 import {
@@ -19,18 +20,21 @@ interface DiscoveryFilterPanelProps {
   cuisines: string[]
   customCuisines: string[]
   difficulties: string[]
+  metadataLoading: boolean
   filters: DiscoveryFilters
   onFiltersChange: Dispatch<SetStateAction<DiscoveryFilters>>
 }
 
 interface DiscoveryFilterGroupProps {
   group: FilterGroup
+  loading: boolean
   filters: DiscoveryFilters
   onFiltersChange: Dispatch<SetStateAction<DiscoveryFilters>>
 }
 
 function DiscoveryFilterGroup({
   group,
+  loading,
   filters,
   onFiltersChange,
 }: DiscoveryFilterGroupProps) {
@@ -39,6 +43,13 @@ function DiscoveryFilterGroup({
   return (
     <fieldset>
       <legend>{t(`discovery.filterGroups.${group.key}`)}</legend>
+      {loading && (
+        <Loading
+          label={t('discovery.loadingDietaryPreferences')}
+          size={20}
+          sx={{ minHeight: 0, py: 0, justifyContent: 'flex-start' }}
+        />
+      )}
       {group.values.map((value) => (
         <label key={value}>
           <input
@@ -67,6 +78,7 @@ export function DiscoveryFilterPanel({
   cuisines,
   customCuisines,
   difficulties,
+  metadataLoading,
   filters,
   onFiltersChange,
 }: DiscoveryFilterPanelProps) {
@@ -99,6 +111,7 @@ export function DiscoveryFilterPanel({
           <DiscoveryFilterGroup
             key={group.key}
             group={group}
+            loading={group.key === 'diets' && metadataLoading}
             filters={filters}
             onFiltersChange={onFiltersChange}
           />
