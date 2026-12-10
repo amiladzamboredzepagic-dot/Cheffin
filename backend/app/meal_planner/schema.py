@@ -1,0 +1,85 @@
+from base64 import b64encode
+from typing import Any
+
+import strawberry
+from app.db.database import get_database
+from app.meal_planner.service import add_meal_to_plan, get_meal_plan
+from app.recipes.schema import require_owner_id
+
+
+@strawberry.type
+class PlannedMealRecipe:
+    id: str
+    title: str
+    prep_time_minutes: int
+    servings: int
+    image_url: str | None
+    photo_content_type: str | None
+    photo_base64: str | None
+
+
+@strawberry.type
+class PlannedMeal:
+    date: str
+    meal: str
+    recipe: PlannedMealRecipe
+
+
+def to_planned_meal(entry: dict[str, Any]) -> PlannedMeal:
+    recipe = entry["recipe"]
+    photo = recipe.get("photo")
+    return PlannedMeal(
+        date=entry["date"],
+        meal=entry["meal"],
+        recipe=PlannedMealRecipe(
+            id=str(recipe["_id"]),
+            title=recipe["title"],
+            prep_time_minutes=recipe["prep_time_minutes"],
+            servings=recipe["servings"],
+            image_url=recipe.get("image_url"),
+            photo_content_type=photo["content_type"] if photo else None,
+            photo_base64=(
+                b64encode(photo["data"]).decode("ascii") if photo else None
+            ),
+        ),
+    )
+
+
+@strawberry.type
+class MealPlannerQuery:
+    @strawberry.field
+    async def my_meal_plan(
+        self,
+        info: strawberry.Info,
+        start_date: str,
+        end_date: str,
+    ) -> list[PlannedMeal]:
+        owner_id = require_owner_id(info)
+        entries = await get_meal_plan(
+            get_database(),
+            owner_id,
+            start_date,
+            end_date,
+        )
+        return [to_planned_meal(entry) for entry in entries]
+
+
+@strawberry.type
+class MealPlannerMutation:
+    @strawberry.mutation
+    async def add_meal_to_plan(
+        self,
+        info: strawberry.Info,
+        date: str,
+        meal: str,
+        recipe_id: str,
+    ) -> bool:
+        owner_id = require_owner_id(info)
+        await add_meal_to_plan(
+            get_database(),
+            owner_id,
+            date,
+            meal,
+            recipe_id,
+        )
+        return True
