@@ -23,7 +23,14 @@ export function AppRoutes() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/explore" element={<DiscoveryPage />} />
-      <Route path="/meal-planner" element={<MealPlannerPage />} />
+      <Route
+        path="/meal-planner"
+        element={
+          <ProtectedRoute>
+            <MealPlannerPage />
+          </ProtectedRoute>
+        }
+      />
       {getProfileRouteElements()}
       <Route
         path="/admin"

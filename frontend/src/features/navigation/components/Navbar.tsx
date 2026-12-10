@@ -36,13 +36,15 @@ export function Navbar({ onLogin, onCreateAccount }: NavbarProps) {
         <NavigationLink to="/explore">
           {t('navigation.discover')}
         </NavigationLink>
-        <NavigationLink to="/meal-planner">
-          {t('navigation.mealPlanner')}
-        </NavigationLink>
         {isAuthenticated && (
-          <NavigationLink to="/library">
-            {t('navigation.myLibrary')}
-          </NavigationLink>
+          <>
+            <NavigationLink to="/meal-planner">
+              {t('navigation.mealPlanner')}
+            </NavigationLink>
+            <NavigationLink to="/library">
+              {t('navigation.myLibrary')}
+            </NavigationLink>
+          </>
         )}
       </Flex>
       <Flex gap={{ xs: 0.5, sm: 1 }}>

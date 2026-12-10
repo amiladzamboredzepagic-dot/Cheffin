@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router-dom'
 import { createServer } from 'vite'
 import {
   addDays,
@@ -80,6 +81,53 @@ test('calendar renders active navigation and no shopping list', async () => {
     assert.equal((weekMarkup.match(/No meal planned/g) ?? []).length, 21)
     assert.doesNotMatch(weekMarkup + monthMarkup, /quinoa|salmon|pesto|toast/i)
     assert.doesNotMatch(weekMarkup + monthMarkup, /<img /)
+
+    const { AuthContext } = await server.ssrLoadModule(
+      '/src/context/auth-context.ts',
+    )
+    const { Navbar } = await server.ssrLoadModule(
+      '/src/features/navigation/components/Navbar.tsx',
+    )
+    const { AppRoutes } = await server.ssrLoadModule(
+      '/src/features/routing/AppRoutes.tsx',
+    )
+    const renderAs = (isAuthenticated, component) =>
+      renderToStaticMarkup(
+        createElement(
+          MemoryRouter,
+          { initialEntries: ['/meal-planner'] },
+          createElement(
+            AuthContext.Provider,
+            {
+              value: {
+                isAuthenticated,
+                accessToken: isAuthenticated ? 'test-token' : null,
+                firstName: null,
+                lastName: null,
+                profileImage: null,
+                isAdmin: false,
+                logout: () => {},
+                requireAuthentication: () => {},
+              },
+            },
+            component,
+          ),
+        ),
+      )
+    const navbar = createElement(Navbar, {
+      onLogin: () => {},
+      onCreateAccount: () => {},
+    })
+    assert.doesNotMatch(renderAs(false, navbar), /href="\/meal-planner"/)
+    assert.match(renderAs(true, navbar), /href="\/meal-planner"/)
+    assert.doesNotMatch(
+      renderAs(false, createElement(AppRoutes)),
+      /id="meal-planner-heading"/,
+    )
+    assert.match(
+      renderAs(true, createElement(AppRoutes)),
+      /id="meal-planner-heading"/,
+    )
   } finally {
     await server.close()
   }
