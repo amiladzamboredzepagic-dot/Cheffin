@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { Meal, MealPlannerRecipe } from '../mealPlanner.data'
+import type { Meal, PlannedMealRecipe } from '../mealPlanner.data'
 import { MealCard, MealLabel } from '../MealPlannerPage.styles'
 import { MealPlannerEmptySlot } from './MealPlannerEmptySlot'
 import { PlannedMealSummary } from './PlannedMealSummary'
@@ -7,7 +7,7 @@ import { PlannedMealSummary } from './PlannedMealSummary'
 interface MealPlannerMealSlotProps {
   date: Date
   meal: Meal
-  recipe?: MealPlannerRecipe
+  recipe?: PlannedMealRecipe
   onAddMeal: (date: Date, meal: Meal) => void
 }
 

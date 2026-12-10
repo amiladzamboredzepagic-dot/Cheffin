@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { MealPlannerRecipe } from '../mealPlanner.data'
+import type { PlannedMealRecipe } from '../mealPlanner.data'
 import {
   PlannedMealImage,
   PlannedMealMetadata,
@@ -7,7 +7,7 @@ import {
 } from '../MealPlannerPage.styles'
 
 interface PlannedMealSummaryProps {
-  recipe: MealPlannerRecipe
+  recipe: PlannedMealRecipe
 }
 
 export function PlannedMealSummary({ recipe }: PlannedMealSummaryProps) {

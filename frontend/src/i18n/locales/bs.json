@@ -23,7 +23,9 @@
     "selectRecipe": "Dodajte {{title}} u plan obroka",
     "noAvailableRecipes": "Još niste kreirali ili sačuvali recepte.",
     "noRecipeMatches": "Nema recepata koji odgovaraju pretrazi.",
-    "noRecipesInCollection": "Ova kolekcija još nema recepata."
+    "noRecipesInCollection": "Ova kolekcija još nema recepata.",
+    "addMealError": "Recept nije moguće dodati u plan obroka. Pokušajte ponovo.",
+    "mealPlanLoadError": "Plan obroka nije moguće učitati. Pokušajte ponovo."
   },
   "library": {
     "eyebrow": "Tvoja mala kuharica",

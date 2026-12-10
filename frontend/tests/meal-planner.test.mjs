@@ -3,6 +3,13 @@ import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
+import {
+  ApolloClient,
+  ApolloLink,
+  InMemoryCache,
+  Observable,
+} from '@apollo/client'
+import { ApolloProvider } from '@apollo/client/react'
 import { createServer } from 'vite'
 import {
   addDays,
@@ -81,6 +88,16 @@ test('meal picker filters user-owned recipes inside the selected collection', as
 })
 
 test('calendar renders active navigation and no shopping list', async () => {
+  const client = new ApolloClient({
+    cache: new InMemoryCache(),
+    link: new ApolloLink(
+      () =>
+        new Observable((observer) => {
+          observer.next({ data: { myMealPlan: [] } })
+          observer.complete()
+        }),
+    ),
+  })
   const server = await createServer({
     server: { middlewareMode: true, hmr: false },
     appType: 'custom',
@@ -92,7 +109,9 @@ test('calendar renders active navigation and no shopping list', async () => {
     const { MealPlannerPage } = await server.ssrLoadModule(
       '/src/features/meal-planner/MealPlannerPage.tsx',
     )
-    const markup = renderToStaticMarkup(createElement(MealPlannerPage))
+    const markup = renderToStaticMarkup(
+      createElement(ApolloProvider, { client }, createElement(MealPlannerPage)),
+    )
 
     assert.match(markup, /aria-label="Previous week"/)
     assert.match(markup, /aria-label="Next week"/)
@@ -145,23 +164,27 @@ test('calendar renders active navigation and no shopping list', async () => {
     const renderAs = (isAuthenticated, component) =>
       renderToStaticMarkup(
         createElement(
-          MemoryRouter,
-          { initialEntries: ['/meal-planner'] },
+          ApolloProvider,
+          { client },
           createElement(
-            AuthContext.Provider,
-            {
-              value: {
-                isAuthenticated,
-                accessToken: isAuthenticated ? 'test-token' : null,
-                firstName: null,
-                lastName: null,
-                profileImage: null,
-                isAdmin: false,
-                logout: () => {},
-                requireAuthentication: () => {},
+            MemoryRouter,
+            { initialEntries: ['/meal-planner'] },
+            createElement(
+              AuthContext.Provider,
+              {
+                value: {
+                  isAuthenticated,
+                  accessToken: isAuthenticated ? 'test-token' : null,
+                  firstName: null,
+                  lastName: null,
+                  profileImage: null,
+                  isAdmin: false,
+                  logout: () => {},
+                  requireAuthentication: () => {},
+                },
               },
-            },
-            component,
+              component,
+            ),
           ),
         ),
       )

@@ -1,3 +1,4 @@
+import { Alert } from '@mui/material'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GenericModal } from '../../../components/ui/modals/GenericModal'
@@ -17,6 +18,7 @@ interface MealPickerDialogProps {
   open: boolean
   date: Date | null
   meal: Meal | null
+  selectionError: boolean
   onClose: () => void
   onSelect: (recipe: MealPlannerRecipe) => void
 }
@@ -25,6 +27,7 @@ export function MealPickerDialog({
   open,
   date,
   meal,
+  selectionError,
   onClose,
   onSelect,
 }: MealPickerDialogProps) {
@@ -88,6 +91,9 @@ export function MealPickerDialog({
           align="stretch"
           gap={{ xs: 2.5, sm: 3 }}
         >
+          {selectionError && (
+            <Alert severity="error">{t('mealPlanner.addMealError')}</Alert>
+          )}
           <MealPickerCollectionsSection
             collections={collections}
             recipes={allRecipes}

@@ -7,6 +7,22 @@ export type Meal = (typeof meals)[number]
 export type PlannerView = 'week' | 'month'
 export type MealPlannerRecipe = MyRecipe | SavedPublicRecipe
 
+export interface PlannedMealRecipe {
+  id: string
+  title: string
+  prepTimeMinutes: number
+  servings: number
+  imageUrl: string | null
+  photoContentType: string | null
+  photoBase64: string | null
+}
+
+export interface PlannedMealEntry {
+  date: string
+  meal: Meal
+  recipe: PlannedMealRecipe
+}
+
 export function filterMealPlannerRecipes(
   recipes: MealPlannerRecipe[],
   collectionId: string | null,

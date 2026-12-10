@@ -1,3 +1,4 @@
+import { Alert } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageContainer } from '../../components/ui/layout/PageContainer'
@@ -14,7 +15,14 @@ import { MealPlannerMonthView } from './components/MealPlannerMonthView'
 import { MealPlannerToolbar } from './components/MealPlannerToolbar'
 import { MealPlannerWeekView } from './components/MealPlannerWeekView'
 import { MealPickerDialog } from './components/MealPickerDialog'
-import type { Meal, MealPlannerRecipe, PlannerView } from './mealPlanner.data'
+import { useAddMealToPlanMutation } from './hooks/useAddMealToPlanMutation'
+import { useMyMealPlanQuery } from './hooks/useMyMealPlanQuery'
+import type {
+  Meal,
+  MealPlannerRecipe,
+  PlannedMealRecipe,
+  PlannerView,
+} from './mealPlanner.data'
 import { CalendarScroll, PlannerContent } from './MealPlannerPage.styles'
 
 interface MealTarget {
@@ -28,9 +36,7 @@ export function MealPlannerPage() {
   const [view, setView] = useState<PlannerView>('week')
   const [today, setToday] = useState(() => startOfDay(new Date()))
   const [mealTarget, setMealTarget] = useState<MealTarget | null>(null)
-  const [plannedMeals, setPlannedMeals] = useState<
-    Record<string, Partial<Record<Meal, MealPlannerRecipe>>>
-  >({})
+  const [addMealError, setAddMealError] = useState(false)
   useEffect(() => {
     const timer = window.setInterval(() => {
       const current = startOfDay(new Date())
@@ -43,6 +49,35 @@ export function MealPlannerPage() {
   const days =
     view === 'week' ? weekDates(selectedDate) : monthDates(selectedDate)
   const week = weekDates(selectedDate)
+  const startDate = dateKey(days[0] ?? selectedDate)
+  const endDate = dateKey(days[days.length - 1] ?? selectedDate)
+  const { plannedMeals: planEntries, error: mealPlanError } =
+    useMyMealPlanQuery(startDate, endDate)
+  const { addMealToPlan } = useAddMealToPlanMutation()
+  const plannedMeals: Record<
+    string,
+    Partial<Record<Meal, PlannedMealRecipe>>
+  > = {}
+  for (const entry of planEntries) {
+    plannedMeals[entry.date] = {
+      ...plannedMeals[entry.date],
+      [entry.meal]: entry.recipe,
+    }
+  }
+
+  async function handleSelectRecipe(recipe: MealPlannerRecipe) {
+    const target = mealTarget
+    if (!target) return
+    setAddMealError(false)
+    try {
+      await addMealToPlan(dateKey(target.date), target.meal, recipe.id)
+      setMealTarget(null)
+    } catch (error) {
+      console.error('Failed to add meal to plan:', error)
+      setAddMealError(true)
+    }
+  }
+
   function movePeriod(direction: number) {
     setSelectedDate((date) =>
       view === 'week'
@@ -69,6 +104,9 @@ export function MealPlannerPage() {
           onToday={() => setSelectedDate(startOfDay(new Date()))}
           onViewChange={setView}
         />
+        {mealPlanError && (
+          <Alert severity="error">{t('mealPlanner.mealPlanLoadError')}</Alert>
+        )}
         <CalendarScroll
           role="region"
           aria-label={t('mealPlanner.calendar')}
@@ -79,7 +117,10 @@ export function MealPlannerPage() {
               days={days}
               today={today}
               plannedMeals={plannedMeals}
-              onAddMeal={(date, meal) => setMealTarget({ date, meal })}
+              onAddMeal={(date, meal) => {
+                setAddMealError(false)
+                setMealTarget({ date, meal })
+              }}
             />
           ) : (
             <MealPlannerMonthView
@@ -101,18 +142,12 @@ export function MealPlannerPage() {
           open
           date={mealTarget.date}
           meal={mealTarget.meal}
-          onClose={() => setMealTarget(null)}
-          onSelect={(recipe) => {
-            const key = dateKey(mealTarget.date)
-            setPlannedMeals((current) => ({
-              ...current,
-              [key]: {
-                ...current[key],
-                [mealTarget.meal]: recipe,
-              },
-            }))
+          selectionError={addMealError}
+          onClose={() => {
             setMealTarget(null)
+            setAddMealError(false)
           }}
+          onSelect={handleSelectRecipe}
         />
       )}
     </PageContainer>

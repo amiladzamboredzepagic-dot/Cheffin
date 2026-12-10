@@ -23,7 +23,9 @@
     "selectRecipe": "{{title}} zum Essensplan hinzufügen",
     "noAvailableRecipes": "Du hast noch keine Rezepte erstellt oder gespeichert.",
     "noRecipeMatches": "Keine Rezepte entsprechen deiner Suche.",
-    "noRecipesInCollection": "Diese Sammlung enthält noch keine Rezepte."
+    "noRecipesInCollection": "Diese Sammlung enthält noch keine Rezepte.",
+    "addMealError": "Dieses Rezept konnte nicht zum Essensplan hinzugefügt werden. Bitte versuche es erneut.",
+    "mealPlanLoadError": "Dein Essensplan konnte nicht geladen werden. Bitte versuche es erneut."
   },
   "library": {
     "eyebrow": "Dein eigenes kleines Kochbuch",

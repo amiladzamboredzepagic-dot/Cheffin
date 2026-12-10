@@ -23,7 +23,9 @@
     "selectRecipe": "Add {{title}} to the meal plan",
     "noAvailableRecipes": "You haven't created or saved any recipes yet.",
     "noRecipeMatches": "No recipes match your search.",
-    "noRecipesInCollection": "This collection has no recipes yet."
+    "noRecipesInCollection": "This collection has no recipes yet.",
+    "addMealError": "Couldn't add this recipe to your meal plan. Please try again.",
+    "mealPlanLoadError": "Couldn't load your meal plan. Please try again."
   },
   "library": {
     "eyebrow": "Your own little cookbook",
