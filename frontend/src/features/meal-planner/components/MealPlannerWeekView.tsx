@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { dateKey } from '../calendarDates'
-import { meals, type Meal, type PlannedMealRecipe } from '../mealPlanner.data'
+import { meals, type Meal, type PlannedMeals } from '../mealPlanner.data'
 import {
   DayMeals,
   DayHeader,
@@ -13,7 +13,7 @@ import { MealPlannerMealSlot } from './MealPlannerMealSlot'
 interface MealPlannerWeekViewProps {
   days: Date[]
   today: Date
-  plannedMeals: Record<string, Partial<Record<Meal, PlannedMealRecipe>>>
+  plannedMeals: PlannedMeals
   onAddMeal: (date: Date, meal: Meal) => void
 }
 

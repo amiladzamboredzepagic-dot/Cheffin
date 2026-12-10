@@ -17,6 +17,11 @@ export interface PlannedMealRecipe {
   photoBase64: string | null
 }
 
+export type PlannedMeals = Record<
+  string,
+  Partial<Record<Meal, PlannedMealRecipe>>
+>
+
 export interface PlannedMealEntry {
   date: string
   meal: Meal

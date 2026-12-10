@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { dateKey } from '../calendarDates'
-import { meals, type Meal, type PlannedMealRecipe } from '../mealPlanner.data'
+import { meals, type PlannedMeals } from '../mealPlanner.data'
 import {
   MonthDay,
   MonthGrid,
@@ -13,7 +13,7 @@ interface MealPlannerMonthViewProps {
   week: Date[]
   selectedDate: Date
   today: Date
-  plannedMeals: Record<string, Partial<Record<Meal, PlannedMealRecipe>>>
+  plannedMeals: PlannedMeals
   onSelectDate: (date: Date) => void
 }
 
