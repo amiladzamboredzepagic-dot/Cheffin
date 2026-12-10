@@ -11,7 +11,19 @@
     "calendarView": "Kalenderansicht",
     "calendar": "Essensplaner-Kalender",
     "openWeek": "Woche mit {{date}} öffnen",
-    "emptyMeal": "Keine Mahlzeit geplant"
+    "emptyMeal": "Keine Mahlzeit geplant",
+    "addMeal": "Mahlzeit hinzufügen",
+    "addMealFor": "{{meal}} am {{date}} hinzufügen",
+    "chooseRecipe": "Rezept auswählen",
+    "addRecipeFor": "Wähle ein Rezept für {{meal}} am {{date}}.",
+    "availableRecipes": "Deine Rezepte und gespeicherten Rezepte",
+    "searchRecipes": "Rezepte suchen",
+    "allMealTypes": "Alle",
+    "filterByMealType": "Rezepte nach Mahlzeit filtern",
+    "selectRecipe": "{{title}} zum Essensplan hinzufügen",
+    "noAvailableRecipes": "Du hast noch keine Rezepte erstellt oder gespeichert.",
+    "noRecipeMatches": "Keine Rezepte entsprechen deiner Suche.",
+    "noRecipesInCollection": "Diese Sammlung enthält noch keine Rezepte."
   },
   "library": {
     "eyebrow": "Dein eigenes kleines Kochbuch",
@@ -322,7 +334,8 @@
     "meals": {
       "breakfast": "Frühstück",
       "lunch": "Mittag",
-      "dinner": "Abendessen"
+      "dinner": "Abendessen",
+      "dessert": "Dessert"
     }
   },
   "communityInvitation": {

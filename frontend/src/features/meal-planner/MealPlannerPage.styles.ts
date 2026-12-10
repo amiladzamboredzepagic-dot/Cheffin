@@ -99,7 +99,7 @@ export const PlannerGrid = styled('div')({
 
 export const DayColumn = styled('div')({
   display: 'grid',
-  gridTemplateRows: '60px repeat(3, 170px)',
+  gridTemplateRows: '60px repeat(4, 170px)',
   gap: 12,
   minWidth: 0,
 })
@@ -127,12 +127,16 @@ export const DayNumber = styled('span')(({ theme }) => ({
   lineHeight: 1,
 }))
 
-export const MealCard = styled(Flex)(({ theme }) => ({
+export const MealCard = styled(Flex, {
+  shouldForwardProp: (prop) => prop !== 'planned',
+})<{ planned?: boolean }>(({ theme, planned }) => ({
   minWidth: 0,
   padding: 11,
-  border: `1px solid ${theme.palette.background.mealSlot}`,
+  border: `1px solid ${planned ? theme.palette.divider : theme.palette.background.mealSlot}`,
   borderRadius: 9,
-  backgroundColor: theme.palette.background.mealSlot,
+  backgroundColor: planned
+    ? theme.palette.background.input
+    : theme.palette.background.mealSlot,
 }))
 
 export const MealLabel = styled(Flex)(({ theme }) => ({
@@ -149,4 +153,62 @@ export const EmptyMeal = styled(Flex)(({ theme }) => ({
   color: theme.palette.text.secondary,
   fontSize: 10,
   textAlign: 'center',
+}))
+
+export const AddMealButton = styled('button')(({ theme }) => ({
+  display: 'flex',
+  flex: 1,
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 6,
+  width: '100%',
+  padding: 8,
+  border: 0,
+  borderRadius: 6,
+  background: 'transparent',
+  color: theme.palette.text.secondary,
+  font: 'inherit',
+  fontSize: 10,
+  textAlign: 'center',
+  cursor: 'pointer',
+  '&:hover': {
+    color: theme.palette.success.main,
+    backgroundColor: theme.palette.background.input,
+  },
+  '&:focus-visible': {
+    outline: `2px solid ${theme.palette.primary.light}`,
+  },
+}))
+
+export const PlannedMealImage = styled('img')(({ theme }) => ({
+  width: '100%',
+  height: 64,
+  marginTop: 7,
+  borderRadius: 5,
+  objectFit: 'cover',
+  backgroundColor: theme.palette.background.secondary,
+}))
+
+export const PlannedMealName = styled('div')(({ theme }) => ({
+  marginTop: 8,
+  color: theme.palette.text.recipePrimary,
+  fontSize: 12,
+  fontWeight: 600,
+  lineHeight: 1.3,
+}))
+
+export const PlannedMealMetadata = styled('div')(({ theme }) => ({
+  marginTop: 6,
+  color: theme.palette.text.secondary,
+  fontSize: 10,
+}))
+
+export const MonthMealName = styled('span')(({ theme }) => ({
+  width: '100%',
+  overflow: 'hidden',
+  color: theme.palette.text.secondary,
+  fontSize: 10,
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
 }))

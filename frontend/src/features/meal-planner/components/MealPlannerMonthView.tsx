@@ -1,12 +1,19 @@
 import { useTranslation } from 'react-i18next'
 import { dateKey } from '../calendarDates'
-import { MonthDay, MonthGrid, MonthWeekday } from '../MealPlannerPage.styles'
+import { meals, type Meal, type MealPlannerRecipe } from '../mealPlanner.data'
+import {
+  MonthDay,
+  MonthGrid,
+  MonthMealName,
+  MonthWeekday,
+} from '../MealPlannerPage.styles'
 
 interface MealPlannerMonthViewProps {
   days: Date[]
   week: Date[]
   selectedDate: Date
   today: Date
+  plannedMeals: Record<string, Partial<Record<Meal, MealPlannerRecipe>>>
   onSelectDate: (date: Date) => void
 }
 
@@ -15,6 +22,7 @@ export function MealPlannerMonthView({
   week,
   selectedDate,
   today,
+  plannedMeals,
   onSelectDate,
 }: MealPlannerMonthViewProps) {
   const { t, i18n } = useTranslation()
@@ -34,6 +42,7 @@ export function MealPlannerMonthView({
       ))}
       {days.map((date) => {
         const isToday = dateKey(date) === dateKey(today)
+        const dayMeals = plannedMeals[dateKey(date)] ?? {}
         return (
           <MonthDay
             key={dateKey(date)}
@@ -46,6 +55,12 @@ export function MealPlannerMonthView({
             onClick={() => onSelectDate(date)}
           >
             <strong>{date.getDate()}</strong>
+            {meals.map((meal) => {
+              const recipe = dayMeals[meal]
+              return recipe ? (
+                <MonthMealName key={meal}>{recipe.title}</MonthMealName>
+              ) : null
+            })}
           </MonthDay>
         )
       })}

@@ -11,7 +11,19 @@
     "calendarView": "Calendar view",
     "calendar": "Meal planner calendar",
     "openWeek": "Open week containing {{date}}",
-    "emptyMeal": "No meal planned"
+    "emptyMeal": "No meal planned",
+    "addMeal": "Add meal",
+    "addMealFor": "Add {{meal}} on {{date}}",
+    "chooseRecipe": "Choose a recipe",
+    "addRecipeFor": "Choose a recipe for {{meal}} on {{date}}.",
+    "availableRecipes": "Your recipes and saved recipes",
+    "searchRecipes": "Search recipes",
+    "allMealTypes": "All",
+    "filterByMealType": "Filter recipes by meal type",
+    "selectRecipe": "Add {{title}} to the meal plan",
+    "noAvailableRecipes": "You haven't created or saved any recipes yet.",
+    "noRecipeMatches": "No recipes match your search.",
+    "noRecipesInCollection": "This collection has no recipes yet."
   },
   "library": {
     "eyebrow": "Your own little cookbook",
@@ -322,7 +334,8 @@
     "meals": {
       "breakfast": "Breakfast",
       "lunch": "Lunch",
-      "dinner": "Dinner"
+      "dinner": "Dinner",
+      "dessert": "Dessert"
     }
   },
   "communityInvitation": {

@@ -37,6 +37,49 @@ test('month grid includes complete weeks without skipping dates', () => {
   assert.equal(monthDates(new Date(2021, 1, 1)).length, 28)
 })
 
+test('meal picker filters user-owned recipes inside the selected collection', async () => {
+  const server = await createServer({
+    server: { middlewareMode: true, hmr: false },
+    appType: 'custom',
+  })
+
+  try {
+    const { filterMealPlannerRecipes } = await server.ssrLoadModule(
+      '/src/features/meal-planner/mealPlanner.data.ts',
+    )
+    const ownRecipe = {
+      id: 'my-recipe',
+      title: 'Family pasta',
+      description: 'A quick dinner',
+      ingredients: ['pasta'],
+      steps: ['boil'],
+      collectionId: 'collection-1',
+      mealType: 'dinner',
+    }
+    const unrelatedRecipe = {
+      ...ownRecipe,
+      id: 'other-recipe',
+      collectionId: 'collection-2',
+    }
+
+    assert.deepEqual(
+      filterMealPlannerRecipes(
+        [ownRecipe, unrelatedRecipe],
+        'collection-1',
+        'pasta',
+        'en',
+      ).map(({ id }) => id),
+      ['my-recipe'],
+    )
+    assert.deepEqual(
+      filterMealPlannerRecipes([ownRecipe], null, '', 'en', 'breakfast'),
+      [],
+    )
+  } finally {
+    await server.close()
+  }
+})
+
 test('calendar renders active navigation and no shopping list', async () => {
   const server = await createServer({
     server: { middlewareMode: true, hmr: false },
@@ -67,7 +110,12 @@ test('calendar renders active navigation and no shopping list', async () => {
     const selectedDate = new Date(2026, 10, 4)
     const week = weekDates(selectedDate)
     const weekMarkup = renderToStaticMarkup(
-      createElement(MealPlannerWeekView, { days: week, today: selectedDate }),
+      createElement(MealPlannerWeekView, {
+        days: week,
+        today: selectedDate,
+        plannedMeals: {},
+        onAddMeal: () => {},
+      }),
     )
     const monthMarkup = renderToStaticMarkup(
       createElement(MealPlannerMonthView, {
@@ -75,10 +123,13 @@ test('calendar renders active navigation and no shopping list', async () => {
         week,
         selectedDate,
         today: selectedDate,
+        plannedMeals: {},
         onSelectDate: () => {},
       }),
     )
-    assert.equal((weekMarkup.match(/No meal planned/g) ?? []).length, 21)
+    assert.equal((weekMarkup.match(/Add meal/g) ?? []).length, 28)
+    assert.equal((weekMarkup.match(/<button/g) ?? []).length, 28)
+    assert.match(weekMarkup, /Dessert/)
     assert.doesNotMatch(weekMarkup + monthMarkup, /quinoa|salmon|pesto|toast/i)
     assert.doesNotMatch(weekMarkup + monthMarkup, /<img /)
 

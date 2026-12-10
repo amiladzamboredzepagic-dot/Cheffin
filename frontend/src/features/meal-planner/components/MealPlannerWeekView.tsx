@@ -1,39 +1,27 @@
-import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { dateKey } from '../calendarDates'
-import { meals, type Meal } from '../mealPlanner.data'
+import { meals, type Meal, type MealPlannerRecipe } from '../mealPlanner.data'
 import {
   DayColumn,
   DayHeader,
   DayNumber,
-  EmptyMeal,
-  MealCard,
-  MealLabel,
   PlannerGrid,
 } from '../MealPlannerPage.styles'
+import { MealPlannerMealSlot } from './MealPlannerMealSlot'
 
 interface MealPlannerWeekViewProps {
   days: Date[]
   today: Date
+  plannedMeals: Record<string, Partial<Record<Meal, MealPlannerRecipe>>>
+  onAddMeal: (date: Date, meal: Meal) => void
 }
 
-function MealSlot({ meal }: { meal: Meal }) {
-  const { t } = useTranslation()
-
-  return (
-    <MealCard direction="column" align="stretch" gap={0}>
-      <MealLabel justify="space-between" gap={0}>
-        {t(`weeklyPlan.meals.${meal}`)}
-      </MealLabel>
-      <EmptyMeal direction="column" align="center" justify="center" gap={0.75}>
-        <Plus size={18} aria-hidden="true" />
-        {t('mealPlanner.emptyMeal')}
-      </EmptyMeal>
-    </MealCard>
-  )
-}
-
-export function MealPlannerWeekView({ days, today }: MealPlannerWeekViewProps) {
+export function MealPlannerWeekView({
+  days,
+  today,
+  plannedMeals,
+  onAddMeal,
+}: MealPlannerWeekViewProps) {
   const { t, i18n } = useTranslation()
   const weekday = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
     weekday: 'long',
@@ -45,6 +33,7 @@ export function MealPlannerWeekView({ days, today }: MealPlannerWeekViewProps) {
   return (
     <PlannerGrid>
       {days.map((date) => {
+        const dayMeals = plannedMeals[dateKey(date)] ?? {}
         const isToday = dateKey(date) === dateKey(today)
         return (
           <DayColumn key={dateKey(date)}>
@@ -63,7 +52,13 @@ export function MealPlannerWeekView({ days, today }: MealPlannerWeekViewProps) {
               <DayNumber>{date.getDate()}</DayNumber>
             </DayHeader>
             {meals.map((meal) => (
-              <MealSlot key={meal} meal={meal} />
+              <MealPlannerMealSlot
+                key={meal}
+                date={date}
+                meal={meal}
+                recipe={dayMeals[meal]}
+                onAddMeal={onAddMeal}
+              />
             ))}
           </DayColumn>
         )

@@ -83,6 +83,10 @@ export const CollectionCard = styled('button')(({ theme }) => ({
     outline: `2px solid ${theme.palette.primary.main}`,
     outlineOffset: 2,
   },
+  '&[aria-pressed="true"]': {
+    borderColor: theme.palette.primary.light,
+    boxShadow: `0 0 0 2px ${theme.palette.primary.light}`,
+  },
   '&:focus-visible .collection-card-action': {
     opacity: 1,
   },
