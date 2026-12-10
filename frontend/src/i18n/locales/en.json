@@ -13,6 +13,7 @@
     "openWeek": "Open week containing {{date}}",
     "emptyMeal": "No meal planned",
     "addMeal": "Add meal",
+    "viewRecipe": "View {{title}}",
     "addMealFor": "Add {{meal}} on {{date}}",
     "chooseRecipe": "Choose a recipe",
     "addRecipeFor": "Choose a recipe for {{meal}} on {{date}}.",

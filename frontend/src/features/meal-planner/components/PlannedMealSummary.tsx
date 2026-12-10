@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { PlannedMealRecipe } from '../mealPlanner.data'
 import {
+  PlannedMealButton,
   PlannedMealImage,
   PlannedMealMetadata,
   PlannedMealName,
@@ -8,13 +9,21 @@ import {
 
 interface PlannedMealSummaryProps {
   recipe: PlannedMealRecipe
+  onClick: (recipe: PlannedMealRecipe) => void
 }
 
-export function PlannedMealSummary({ recipe }: PlannedMealSummaryProps) {
+export function PlannedMealSummary({
+  recipe,
+  onClick,
+}: PlannedMealSummaryProps) {
   const { t } = useTranslation()
 
   return (
-    <>
+    <PlannedMealButton
+      type="button"
+      aria-label={t('mealPlanner.viewRecipe', { title: recipe.title })}
+      onClick={() => onClick(recipe)}
+    >
       {(recipe.photoBase64 && recipe.photoContentType) || recipe.imageUrl ? (
         <PlannedMealImage
           src={
@@ -32,6 +41,6 @@ export function PlannedMealSummary({ recipe }: PlannedMealSummaryProps) {
           count: recipe.servings,
         })}
       </PlannedMealMetadata>
-    </>
+    </PlannedMealButton>
   )
 }

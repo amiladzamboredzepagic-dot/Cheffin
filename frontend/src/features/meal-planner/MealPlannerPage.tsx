@@ -1,14 +1,18 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageContainer } from '../../components/ui/layout/PageContainer'
 import { SectionIntroduction } from '../../components/ui/layout/SectionIntroduction'
 import { MealPlannerCalendar } from './components/MealPlannerCalendar'
+import { MealPlannerRecipeDetailsDialog } from './components/MealPlannerRecipeDetailsDialog'
 import { MealPlannerToolbar } from './components/MealPlannerToolbar'
 import { MealPickerDialog } from './components/MealPickerDialog'
+import type { PlannedMealRecipe } from './mealPlanner.data'
 import { useMealPlannerPage } from './hooks/useMealPlannerPage'
 import { PlannerContent } from './MealPlannerPage.styles'
 
 export function MealPlannerPage() {
   const { t } = useTranslation()
+  const [recipeToView, setRecipeToView] = useState<string | null>(null)
   const {
     selectedDate,
     view,
@@ -55,9 +59,18 @@ export function MealPlannerPage() {
           plannedMeals={plannedMeals}
           mealPlanError={Boolean(mealPlanError)}
           onAddMeal={openMealPicker}
+          onViewRecipe={(recipe: PlannedMealRecipe) =>
+            setRecipeToView(recipe.id)
+          }
           onSelectDate={selectCalendarDate}
         />
       </PlannerContent>
+      {recipeToView && (
+        <MealPlannerRecipeDetailsDialog
+          recipeId={recipeToView}
+          onClose={() => setRecipeToView(null)}
+        />
+      )}
       {mealTarget && (
         <MealPickerDialog
           open

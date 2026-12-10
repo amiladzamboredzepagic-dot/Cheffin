@@ -9,6 +9,7 @@ interface MealPlannerMealSlotProps {
   meal: Meal
   recipe?: PlannedMealRecipe
   onAddMeal: (date: Date, meal: Meal) => void
+  onViewRecipe: (recipe: PlannedMealRecipe) => void
 }
 
 export function MealPlannerMealSlot({
@@ -16,6 +17,7 @@ export function MealPlannerMealSlot({
   meal,
   recipe,
   onAddMeal,
+  onViewRecipe,
 }: MealPlannerMealSlotProps) {
   const { t } = useTranslation()
 
@@ -30,7 +32,7 @@ export function MealPlannerMealSlot({
         {t(`weeklyPlan.meals.${meal}`)}
       </MealLabel>
       {recipe ? (
-        <PlannedMealSummary recipe={recipe} />
+        <PlannedMealSummary recipe={recipe} onClick={onViewRecipe} />
       ) : (
         <MealPlannerEmptySlot date={date} meal={meal} onAddMeal={onAddMeal} />
       )}

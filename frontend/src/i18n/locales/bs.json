@@ -13,6 +13,7 @@
     "openWeek": "Otvori sedmicu koja sadrži {{date}}",
     "emptyMeal": "Nema planiranog obroka",
     "addMeal": "Dodajte obrok",
+    "viewRecipe": "Pogledajte {{title}}",
     "addMealFor": "Dodajte {{meal}} za {{date}}",
     "chooseRecipe": "Odaberite recept",
     "addRecipeFor": "Odaberite recept za {{meal}} za {{date}}.",

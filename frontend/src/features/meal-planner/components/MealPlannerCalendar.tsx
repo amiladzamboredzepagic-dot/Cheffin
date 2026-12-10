@@ -2,7 +2,12 @@ import { Alert } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { MealPlannerMonthView } from './MealPlannerMonthView'
 import { MealPlannerWeekView } from './MealPlannerWeekView'
-import type { Meal, PlannedMeals, PlannerView } from '../mealPlanner.data'
+import type {
+  Meal,
+  PlannedMealRecipe,
+  PlannedMeals,
+  PlannerView,
+} from '../mealPlanner.data'
 import { CalendarScroll } from '../MealPlannerPage.styles'
 
 interface MealPlannerCalendarProps {
@@ -14,6 +19,7 @@ interface MealPlannerCalendarProps {
   plannedMeals: PlannedMeals
   mealPlanError: boolean
   onAddMeal: (date: Date, meal: Meal) => void
+  onViewRecipe: (recipe: PlannedMealRecipe) => void
   onSelectDate: (date: Date) => void
 }
 
@@ -26,6 +32,7 @@ export function MealPlannerCalendar({
   plannedMeals,
   mealPlanError,
   onAddMeal,
+  onViewRecipe,
   onSelectDate,
 }: MealPlannerCalendarProps) {
   const { t } = useTranslation()
@@ -46,6 +53,7 @@ export function MealPlannerCalendar({
             today={today}
             plannedMeals={plannedMeals}
             onAddMeal={onAddMeal}
+            onViewRecipe={onViewRecipe}
           />
         ) : (
           <MealPlannerMonthView

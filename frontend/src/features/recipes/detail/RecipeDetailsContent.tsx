@@ -18,11 +18,17 @@ export type {
   RecipeDetailsData,
 } from './recipeDetails.types'
 
+interface RecipeDetailsContentProps {
+  recipe: RecipeDetailsData
+  embedded?: boolean
+  shareUrl?: string
+}
+
 export function RecipeDetailsContent({
   recipe,
-}: {
-  recipe: RecipeDetailsData
-}) {
+  embedded = false,
+  shareUrl,
+}: RecipeDetailsContentProps) {
   const { t } = useTranslation()
   const [multiplier, setMultiplier] = useState(1)
   const servings = (recipe.servings ?? 1) * multiplier
@@ -66,7 +72,10 @@ export function RecipeDetailsContent({
   const savedCollectionName = savedRecipeCollectionNames.get(recipe.id)
 
   const handleShare = async () => {
-    const result = await shareRecipe(recipe.title, window.location.href)
+    const url = shareUrl
+      ? new URL(shareUrl, window.location.origin).toString()
+      : window.location.href
+    const result = await shareRecipe(recipe.title, url)
     if (result === 'copied') {
       setNotice(t('recipeDetails.linkCopied'))
     } else if (result === 'unavailable') {
@@ -74,16 +83,8 @@ export function RecipeDetailsContent({
     }
   }
 
-  return (
-    <PageContainer
-      aria-label={t('recipeDetails.pageLabel')}
-      sx={{
-        color: 'text.primary',
-        backgroundColor: 'background.default',
-        p: { xs: 0, sm: 0, md: 0 },
-        mt: -2,
-      }}
-    >
+  const details = (
+    <>
       <RecipeDetailsOverview
         recipe={recipe}
         servings={servings}
@@ -139,6 +140,30 @@ export function RecipeDetailsContent({
         message={t('discovery.saveRecipeFailed')}
         onClose={closeSaveError}
       />
+    </>
+  )
+
+  const containerSx = {
+    color: 'text.primary',
+    backgroundColor: 'background.default',
+    p: 0,
+    mt: embedded ? 0 : -2,
+  }
+
+  return embedded ? (
+    <Box
+      component="div"
+      aria-label={t('recipeDetails.pageLabel')}
+      sx={{ ...containerSx, width: '100%', minHeight: 0 }}
+    >
+      {details}
+    </Box>
+  ) : (
+    <PageContainer
+      aria-label={t('recipeDetails.pageLabel')}
+      sx={containerSx}
+    >
+      {details}
     </PageContainer>
   )
 }

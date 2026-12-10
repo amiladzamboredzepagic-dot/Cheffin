@@ -210,7 +210,31 @@ export const PlannedMealImage = styled('img')(({ theme }) => ({
   backgroundColor: theme.palette.background.secondary,
 }))
 
-export const PlannedMealName = styled('div')(({ theme }) => ({
+export const PlannedMealButton = styled('button')(({ theme }) => ({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'stretch',
+  width: '100%',
+  minWidth: 0,
+  padding: 0,
+  border: 0,
+  borderRadius: 5,
+  background: 'transparent',
+  color: 'inherit',
+  font: 'inherit',
+  textAlign: 'left',
+  cursor: 'pointer',
+  '&:hover': {
+    backgroundColor: theme.palette.background.mealSlot,
+  },
+  '&:focus-visible': {
+    outline: `2px solid ${theme.palette.primary.light}`,
+    outlineOffset: 2,
+  },
+}))
+
+export const PlannedMealName = styled('span')(({ theme }) => ({
+  display: 'block',
   marginTop: 8,
   color: theme.palette.text.recipePrimary,
   fontSize: 12,
@@ -218,7 +242,8 @@ export const PlannedMealName = styled('div')(({ theme }) => ({
   lineHeight: 1.3,
 }))
 
-export const PlannedMealMetadata = styled('div')(({ theme }) => ({
+export const PlannedMealMetadata = styled('span')(({ theme }) => ({
+  display: 'block',
   marginTop: 6,
   color: theme.palette.text.secondary,
   fontSize: 10,

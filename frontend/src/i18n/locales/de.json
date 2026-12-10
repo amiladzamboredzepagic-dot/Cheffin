@@ -13,6 +13,7 @@
     "openWeek": "Woche mit {{date}} öffnen",
     "emptyMeal": "Keine Mahlzeit geplant",
     "addMeal": "Mahlzeit hinzufügen",
+    "viewRecipe": "{{title}} ansehen",
     "addMealFor": "{{meal}} am {{date}} hinzufügen",
     "chooseRecipe": "Rezept auswählen",
     "addRecipeFor": "Wähle ein Rezept für {{meal}} am {{date}}.",

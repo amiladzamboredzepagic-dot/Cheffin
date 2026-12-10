@@ -1,6 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import { dateKey } from '../calendarDates'
-import { meals, type Meal, type PlannedMeals } from '../mealPlanner.data'
+import {
+  meals,
+  type Meal,
+  type PlannedMealRecipe,
+  type PlannedMeals,
+} from '../mealPlanner.data'
 import {
   DayMeals,
   DayHeader,
@@ -15,6 +20,7 @@ interface MealPlannerWeekViewProps {
   today: Date
   plannedMeals: PlannedMeals
   onAddMeal: (date: Date, meal: Meal) => void
+  onViewRecipe: (recipe: PlannedMealRecipe) => void
 }
 
 export function MealPlannerWeekView({
@@ -22,6 +28,7 @@ export function MealPlannerWeekView({
   today,
   plannedMeals,
   onAddMeal,
+  onViewRecipe,
 }: MealPlannerWeekViewProps) {
   const { t, i18n } = useTranslation()
   const weekday = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
@@ -67,6 +74,7 @@ export function MealPlannerWeekView({
                   meal={meal}
                   recipe={dayMeals[meal]}
                   onAddMeal={onAddMeal}
+                  onViewRecipe={onViewRecipe}
                 />
               ))}
             </DayMeals>

@@ -128,12 +128,26 @@ test('calendar renders active navigation and no shopping list', async () => {
     )
     const selectedDate = new Date(2026, 10, 4)
     const week = weekDates(selectedDate)
+    const plannedMeals = {
+      '2026-11-04': {
+        breakfast: {
+          id: 'recipe-1',
+          title: 'Family soup',
+          prepTimeMinutes: 20,
+          servings: 2,
+          imageUrl: null,
+          photoBase64: null,
+          photoContentType: null,
+        },
+      },
+    }
     const weekMarkup = renderToStaticMarkup(
       createElement(MealPlannerWeekView, {
         days: week,
         today: selectedDate,
-        plannedMeals: {},
+        plannedMeals,
         onAddMeal: () => {},
+        onViewRecipe: () => {},
       }),
     )
     const monthMarkup = renderToStaticMarkup(
@@ -146,9 +160,11 @@ test('calendar renders active navigation and no shopping list', async () => {
         onSelectDate: () => {},
       }),
     )
-    assert.equal((weekMarkup.match(/Add meal/g) ?? []).length, 28)
+    assert.equal((weekMarkup.match(/Add meal/g) ?? []).length, 27)
     assert.equal((weekMarkup.match(/<button/g) ?? []).length, 28)
     assert.equal((weekMarkup.match(/role="listitem"/g) ?? []).length, 7)
+    assert.match(weekMarkup, /aria-label="View Family soup"/)
+    assert.match(weekMarkup, /Family soup/)
     assert.match(weekMarkup, /Dessert/)
     assert.doesNotMatch(weekMarkup + monthMarkup, /quinoa|salmon|pesto|toast/i)
     assert.doesNotMatch(weekMarkup + monthMarkup, /<img /)
