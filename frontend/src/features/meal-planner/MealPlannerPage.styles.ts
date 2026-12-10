@@ -92,21 +92,36 @@ export const MonthDay = styled('button', {
 
 export const PlannerGrid = styled('div')({
   display: 'grid',
-  gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-  gap: 12,
-  minWidth: 980,
-})
-
-export const DayColumn = styled('div')({
-  display: 'grid',
-  gridTemplateRows: '60px repeat(4, 170px)',
   gap: 12,
   minWidth: 0,
+})
+
+export const DayRow = styled('div')({
+  display: 'grid',
+  gridTemplateColumns: 'minmax(130px, 0.85fr) minmax(0, 4fr)',
+  gap: 12,
+  minWidth: 0,
+  '@media (max-width: 700px)': {
+    gridTemplateColumns: '78px minmax(0, 1fr)',
+    gap: 8,
+  },
+})
+
+export const DayMeals = styled('div')({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+  gap: 8,
+  minWidth: 0,
+  '@media (max-width: 700px)': {
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  },
 })
 
 export const DayHeader = styled(Flex, {
   shouldForwardProp: (prop) => prop !== 'selected',
 })<{ selected?: boolean }>(({ theme, selected }) => ({
+  minWidth: 0,
+  minHeight: 150,
   padding: '10px 12px',
   borderRadius: 9,
   color: selected ? '#fff' : theme.palette.text.recipePrimary,
@@ -118,6 +133,10 @@ export const DayHeader = styled(Flex, {
     fontSize: 8,
     letterSpacing: '0.08em',
     textTransform: 'uppercase',
+  },
+  '@media (max-width: 700px)': {
+    padding: '8px 6px',
+    '& small': { fontSize: 7 },
   },
 }))
 
@@ -131,6 +150,7 @@ export const MealCard = styled(Flex, {
   shouldForwardProp: (prop) => prop !== 'planned',
 })<{ planned?: boolean }>(({ theme, planned }) => ({
   minWidth: 0,
+  minHeight: 150,
   padding: 11,
   border: `1px solid ${planned ? theme.palette.divider : theme.palette.background.mealSlot}`,
   borderRadius: 9,

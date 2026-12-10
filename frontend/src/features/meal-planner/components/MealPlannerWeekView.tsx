@@ -2,9 +2,10 @@ import { useTranslation } from 'react-i18next'
 import { dateKey } from '../calendarDates'
 import { meals, type Meal, type PlannedMealRecipe } from '../mealPlanner.data'
 import {
-  DayColumn,
+  DayMeals,
   DayHeader,
   DayNumber,
+  DayRow,
   PlannerGrid,
 } from '../MealPlannerPage.styles'
 import { MealPlannerMealSlot } from './MealPlannerMealSlot'
@@ -29,14 +30,21 @@ export function MealPlannerWeekView({
   const month = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
     month: 'long',
   })
+  const fullDate = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
+    dateStyle: 'full',
+  })
 
   return (
-    <PlannerGrid>
+    <PlannerGrid role="list">
       {days.map((date) => {
         const dayMeals = plannedMeals[dateKey(date)] ?? {}
         const isToday = dateKey(date) === dateKey(today)
         return (
-          <DayColumn key={dateKey(date)}>
+          <DayRow
+            key={dateKey(date)}
+            role="listitem"
+            aria-label={fullDate.format(date)}
+          >
             <DayHeader
               justify="space-between"
               gap={0.5}
@@ -51,16 +59,18 @@ export function MealPlannerWeekView({
               </div>
               <DayNumber>{date.getDate()}</DayNumber>
             </DayHeader>
-            {meals.map((meal) => (
-              <MealPlannerMealSlot
-                key={meal}
-                date={date}
-                meal={meal}
-                recipe={dayMeals[meal]}
-                onAddMeal={onAddMeal}
-              />
-            ))}
-          </DayColumn>
+            <DayMeals>
+              {meals.map((meal) => (
+                <MealPlannerMealSlot
+                  key={meal}
+                  date={date}
+                  meal={meal}
+                  recipe={dayMeals[meal]}
+                  onAddMeal={onAddMeal}
+                />
+              ))}
+            </DayMeals>
+          </DayRow>
         )
       })}
     </PlannerGrid>

@@ -148,6 +148,7 @@ test('calendar renders active navigation and no shopping list', async () => {
     )
     assert.equal((weekMarkup.match(/Add meal/g) ?? []).length, 28)
     assert.equal((weekMarkup.match(/<button/g) ?? []).length, 28)
+    assert.equal((weekMarkup.match(/role="listitem"/g) ?? []).length, 7)
     assert.match(weekMarkup, /Dessert/)
     assert.doesNotMatch(weekMarkup + monthMarkup, /quinoa|salmon|pesto|toast/i)
     assert.doesNotMatch(weekMarkup + monthMarkup, /<img /)
