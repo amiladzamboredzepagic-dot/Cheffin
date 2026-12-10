@@ -140,6 +140,7 @@ class FakeDatabase:
         self.dietary_preferences = FakeUserMetadataCollection()
         self.cuisines = FakeUserMetadataCollection()
         self.users = FakeRecipeCollection()
+        self.meal_plan_entries = FakeRecipeCollection()
 
     def __getitem__(self, collection_name: str):
         if collection_name == "recipes":
@@ -152,6 +153,8 @@ class FakeDatabase:
             return self.cuisines
         if collection_name == "users":
             return self.users
+        if collection_name == "meal_plan_entries":
+            return self.meal_plan_entries
         raise AssertionError(f"Unexpected collection: {collection_name}")
 
 
@@ -545,6 +548,13 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
                 {"owner_id": "owner", "recipe_id": other_recipe_id},
             ]
         )
+        database.meal_plan_entries.documents.append(
+            {
+                "_id": ObjectId(),
+                "owner_id": "owner",
+                "recipe_id": recipe_id,
+            }
+        )
         mutation = """
             mutation DeleteRecipe($id: String!) {
               deleteRecipe(recipeId: $id)
@@ -575,6 +585,7 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
             [document["recipe_id"] for document in database.saved_recipes.documents],
             [other_recipe_id],
         )
+        self.assertEqual(database.meal_plan_entries.documents, [])
 
     async def test_saves_recipe_as_private_to_authenticated_user(self) -> None:
         database = FakeDatabase()

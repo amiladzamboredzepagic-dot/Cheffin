@@ -917,4 +917,7 @@ class Mutation:
         await get_database()["saved_recipes"].delete_many(
             {"recipe_id": recipe_object_id}
         )
+        await get_database()["meal_plan_entries"].delete_many(
+            {"recipe_id": recipe_object_id}
+        )
         return True

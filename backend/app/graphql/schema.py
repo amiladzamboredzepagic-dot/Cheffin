@@ -5,6 +5,7 @@ import strawberry
 from app.db.database import get_database
 from app.core.roles import ROLE_ADMIN
 from app.graphql.auth import require_auth, require_role
+from app.meal_planner.schema import MealPlannerMutation, MealPlannerQuery
 from app.recipes.schema import Mutation as RecipeMutation
 from app.recipes.schema import Query as RecipeQuery
 from app.recipes.youtube_import import (
@@ -53,7 +54,7 @@ class AdminDashboardStats:
 
 
 @strawberry.type
-class Query(RecipeQuery):
+class Query(RecipeQuery, MealPlannerQuery):
     @strawberry.field
     def admin_data(self, info: strawberry.Info) -> str:
         require_role(info, ROLE_ADMIN)
@@ -158,7 +159,7 @@ class Query(RecipeQuery):
 
 
 @strawberry.type
-class Mutation(RecipeMutation):
+class Mutation(RecipeMutation, MealPlannerMutation):
     @strawberry.mutation
     async def extract_youtube_recipe(
         self, info: strawberry.Info, url: str

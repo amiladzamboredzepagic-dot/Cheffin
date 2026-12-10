@@ -15,6 +15,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await database["users"].create_index("email", unique=True)
     await database["recipes"].create_index([("owner_id", 1), ("created_at", -1)])
     await database["recipes"].create_index([("is_private", 1), ("created_at", -1)])
+    await database["meal_plan_entries"].create_index(
+        [("owner_id", 1), ("date", 1), ("meal", 1)],
+        unique=True,
+    )
     await database["saved_recipes"].create_index(
         [("owner_id", 1), ("recipe_id", 1)],
         unique=True,
