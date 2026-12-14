@@ -17,7 +17,7 @@ app/
   api/       HTTP routes
   core/      configuration and security
   db/        database client and access
-  graphql/   GraphQL schema and request context
+  graphql/   GraphQL schema composition, admin/import resolvers, and request context
   recipes/   Recipe validation, GraphQL mutations, and import services
   main.py    FastAPI application setup
 ```
