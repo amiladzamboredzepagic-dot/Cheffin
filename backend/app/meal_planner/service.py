@@ -156,7 +156,7 @@ async def get_meal_plan(
     return meals
 
 
-async def generate_meal_plan(
+async def preview_meal_plan(
     database: Any,
     owner_id: str,
     start_date: str,
@@ -202,6 +202,8 @@ async def generate_meal_plan(
         "dietary_preferences": 1,
         "cuisine": 1,
         "prep_time_minutes": 1,
+        "servings": 1,
+        "image_url": 1,
         "is_private": 1,
         "owner_id": 1,
     }
@@ -278,22 +280,104 @@ async def generate_meal_plan(
             "The AI returned an incomplete meal plan. Please try again."
         )
 
+    return [
+        {
+            "date": assignment.date,
+            "meal": assignment.meal,
+            "recipe_id": assignment.recipe_id,
+            "recipe_title": recipes_by_id[assignment.recipe_id]["title"],
+            "prep_time_minutes": recipes_by_id[assignment.recipe_id].get(
+                "prep_time_minutes", 0
+            ),
+            "servings": recipes_by_id[assignment.recipe_id].get("servings", 0),
+            "image_url": recipes_by_id[assignment.recipe_id].get("image_url"),
+        }
+        for assignment in assignments
+    ]
+
+
+async def apply_meal_plan(
+    database: Any,
+    owner_id: str,
+    start_date: str,
+    end_date: str,
+    assignments: list[dict[str, str]],
+) -> int:
+    start = parse_plan_date(start_date)
+    end = parse_plan_date(end_date)
+    if end - start != timedelta(days=6):
+        raise GraphQLError(
+            "AI meal plans must cover exactly one week",
+            extensions={"code": "BAD_USER_INPUT"},
+        )
+    if not assignments or len(assignments) > 7 * len(MEAL_TYPES):
+        raise GraphQLError(
+            "Meal plan must include between 1 and 28 assignments",
+            extensions={"code": "BAD_USER_INPUT"},
+        )
+
+    recipes_collection = database["recipes"]
+    selections: list[tuple[str, str, ObjectId]] = []
+    selected_slots: set[tuple[str, str]] = set()
+    for assignment in assignments:
+        plan_date = parse_plan_date(assignment["date"])
+        meal = assignment["meal"]
+        recipe_id = assignment["recipe_id"]
+        validate_meal_type(meal)
+        if plan_date < start or plan_date > end:
+            raise GraphQLError(
+                "Meal assignment date is outside the selected week",
+                extensions={"code": "BAD_USER_INPUT"},
+            )
+        if not ObjectId.is_valid(recipe_id):
+            raise GraphQLError(
+                "Recipe not found",
+                extensions={"code": "NOT_FOUND"},
+            )
+
+        slot = (plan_date.isoformat(), meal)
+        if slot in selected_slots:
+            raise GraphQLError(
+                "Meal plan contains duplicate slots",
+                extensions={"code": "BAD_USER_INPUT"},
+            )
+        selected_slots.add(slot)
+
+        recipe_object_id = ObjectId(recipe_id)
+        recipe = await recipes_collection.find_one({"_id": recipe_object_id})
+        recipe = validate_recipe_access(recipe, owner_id)
+        if recipe.get("owner_id") != owner_id:
+            saved_recipe = await database["saved_recipes"].find_one(
+                {"owner_id": owner_id, "recipe_id": recipe_object_id}
+            )
+            if saved_recipe is None:
+                raise GraphQLError(
+                    "Recipe not found",
+                    extensions={"code": "NOT_FOUND"},
+                )
+        if recipe.get("meal_type") != meal:
+            raise GraphQLError(
+                "Recipe meal type does not match the selected slot",
+                extensions={"code": "BAD_USER_INPUT"},
+            )
+        selections.append((plan_date.isoformat(), meal, recipe_object_id))
+
     now = datetime.now(timezone.utc)
     added_count = 0
-    for assignment in assignments:
+    for date_value, meal, recipe_object_id in selections:
         try:
-            result = await entries_collection.update_one(
+            result = await database["meal_plan_entries"].update_one(
                 {
                     "owner_id": owner_id,
-                    "date": assignment.date,
-                    "meal": assignment.meal,
+                    "date": date_value,
+                    "meal": meal,
                 },
                 {
                     "$setOnInsert": {
                         "owner_id": owner_id,
-                        "date": assignment.date,
-                        "meal": assignment.meal,
-                        "recipe_id": ObjectId(assignment.recipe_id),
+                        "date": date_value,
+                        "meal": meal,
+                        "recipe_id": recipe_object_id,
                         "created_at": now,
                         "updated_at": now,
                     }

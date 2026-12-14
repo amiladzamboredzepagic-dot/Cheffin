@@ -12,7 +12,7 @@ from app.meal_planner.ai_service import (
 )
 from app.core.config import settings
 from app.graphql.schema import schema
-from app.meal_planner.service import generate_meal_plan
+from app.meal_planner.service import apply_meal_plan, preview_meal_plan
 
 
 class FakeCursor:
@@ -144,7 +144,7 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
             [self.existing_entry],
         )
 
-    async def test_generates_empty_slots_from_only_owned_and_saved_recipes(self) -> None:
+    async def test_previews_empty_slots_from_only_owned_and_saved_recipes(self) -> None:
         async def make_assignments(slots: list[dict], recipes: list[dict]):
             recipe_ids = {recipe["id"] for recipe in recipes}
             self.assertEqual(
@@ -169,24 +169,21 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
             "app.meal_planner.service.recommend_meal_plan",
             new=AsyncMock(side_effect=make_assignments),
         ):
-            added_count = await generate_meal_plan(
+            suggestions = await preview_meal_plan(
                 self.database,
                 self.owner_id,
                 "2026-12-07",
                 "2026-12-13",
             )
 
-        entries = self.database["meal_plan_entries"].documents
-        self.assertEqual(added_count, 6)
-        self.assertEqual(len(entries), 7)
-        self.assertEqual(entries[0]["recipe_id"], self.existing_recipe_id)
+        self.assertEqual(len(suggestions), 6)
         self.assertEqual(
-            {
-                entry["recipe_id"]
-                for entry in entries
-                if entry is not self.existing_entry
-            },
-            {self.own_recipe_id, self.saved_recipe_id},
+            self.database["meal_plan_entries"].documents,
+            [self.existing_entry],
+        )
+        self.assertEqual(
+            {suggestion["recipe_id"] for suggestion in suggestions},
+            {str(self.own_recipe_id), str(self.saved_recipe_id)},
         )
 
     async def test_rejects_ai_assignments_outside_the_accessible_recipe_set(self) -> None:
@@ -203,7 +200,7 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
             ),
         ):
             with self.assertRaises(MealPlanGenerationError):
-                await generate_meal_plan(
+                await preview_meal_plan(
                     self.database,
                     self.owner_id,
                     "2026-12-07",
@@ -217,7 +214,7 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_requires_exactly_one_week(self) -> None:
         with self.assertRaises(GraphQLError):
-            await generate_meal_plan(
+            await preview_meal_plan(
                 self.database,
                 self.owner_id,
                 "2026-12-07",
@@ -275,31 +272,41 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
 
         openai_client.assert_not_called()
 
-    async def test_graphql_mutation_returns_number_of_added_meals(self) -> None:
-        async def make_assignments(slots: list[dict], recipes: list[dict]):
-            return [
-                MealPlanAssignment(
-                    date=slot["date"],
-                    meal=slot["meal"],
-                    recipe_id=str(self.own_recipe_id),
-                )
-                for slot in slots
-            ]
-
+    async def test_preview_mutation_returns_suggestions_without_saving(self) -> None:
         with (
             patch(
                 "app.meal_planner.schema.get_database",
                 return_value=self.database,
             ),
             patch(
-                "app.meal_planner.service.recommend_meal_plan",
-                new=AsyncMock(side_effect=make_assignments),
+                "app.meal_planner.schema.preview_meal_plan",
+                new=AsyncMock(
+                    return_value=[
+                        {
+                            "date": "2026-12-08",
+                            "meal": "dinner",
+                            "recipe_id": str(self.own_recipe_id),
+                            "recipe_title": "Family pasta",
+                            "prep_time_minutes": 25,
+                            "servings": 3,
+                            "image_url": None,
+                        }
+                    ]
+                ),
             ),
         ):
             result = await schema.execute(
                 """
-                mutation GenerateAiMealPlan($startDate: String!, $endDate: String!) {
-                  generateAiMealPlan(startDate: $startDate, endDate: $endDate)
+                mutation PreviewAiMealPlan($startDate: String!, $endDate: String!) {
+                  previewAiMealPlan(startDate: $startDate, endDate: $endDate) {
+                    date
+                    meal
+                    recipeId
+                    recipeTitle
+                    prepTimeMinutes
+                    servings
+                    imageUrl
+                  }
                 }
                 """,
                 variable_values={
@@ -310,16 +317,118 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
             )
 
         self.assertIsNone(result.errors)
-        self.assertEqual(result.data, {"generateAiMealPlan": 6})
+        self.assertEqual(
+            result.data["previewAiMealPlan"],
+            [
+                {
+                    "date": "2026-12-08",
+                    "meal": "dinner",
+                    "recipeId": str(self.own_recipe_id),
+                    "recipeTitle": "Family pasta",
+                    "prepTimeMinutes": 25,
+                    "servings": 3,
+                    "imageUrl": None,
+                }
+            ],
+        )
+        self.assertEqual(
+            self.database["meal_plan_entries"].documents,
+            [self.existing_entry],
+        )
 
-    async def test_graphql_mutation_returns_generation_errors_cleanly(self) -> None:
+    async def test_apply_plan_only_adds_accessible_matching_recipes(self) -> None:
+        added_count = await apply_meal_plan(
+            self.database,
+            self.owner_id,
+            "2026-12-07",
+            "2026-12-13",
+            [
+                {
+                    "date": "2026-12-08",
+                    "meal": "dinner",
+                    "recipe_id": str(self.own_recipe_id),
+                },
+                {
+                    "date": "2026-12-09",
+                    "meal": "dinner",
+                    "recipe_id": str(self.saved_recipe_id),
+                },
+            ],
+        )
+        self.assertEqual(added_count, 2)
+        self.assertEqual(
+            len(self.database["meal_plan_entries"].documents),
+            3,
+        )
+
+    async def test_apply_plan_rejects_mismatched_recipe_meal_type(self) -> None:
+        with self.assertRaises(GraphQLError):
+            await apply_meal_plan(
+                self.database,
+                self.owner_id,
+                "2026-12-07",
+                "2026-12-13",
+                [
+                    {
+                        "date": "2026-12-08",
+                        "meal": "lunch",
+                        "recipe_id": str(self.own_recipe_id),
+                    }
+                ],
+            )
+        self.assertEqual(
+            self.database["meal_plan_entries"].documents,
+            [self.existing_entry],
+        )
+
+    async def test_apply_mutation_saves_only_after_confirmation(self) -> None:
+        with patch(
+            "app.meal_planner.schema.get_database",
+            return_value=self.database,
+        ):
+            result = await schema.execute(
+                """
+                mutation ApplyAiMealPlan(
+                  $startDate: String!
+                  $endDate: String!
+                  $assignments: [AiMealPlanSelection!]!
+                ) {
+                  applyAiMealPlan(
+                    startDate: $startDate
+                    endDate: $endDate
+                    assignments: $assignments
+                  )
+                }
+                """,
+                variable_values={
+                    "startDate": "2026-12-07",
+                    "endDate": "2026-12-13",
+                    "assignments": [
+                        {
+                            "date": "2026-12-08",
+                            "meal": "dinner",
+                            "recipeId": str(self.own_recipe_id),
+                        }
+                    ],
+                },
+                context_value=SimpleNamespace(user={"sub": self.owner_id}),
+            )
+
+        self.assertIsNone(result.errors)
+        self.assertEqual(result.data, {"applyAiMealPlan": 1})
+        self.assertEqual(
+            len(self.database["meal_plan_entries"].documents),
+            2,
+        )
+
+    async def test_graphql_preview_returns_generation_errors_cleanly(self) -> None:
         with (
             patch(
                 "app.meal_planner.schema.get_database",
                 return_value=self.database,
             ),
             patch(
-                "app.meal_planner.service.recommend_meal_plan",
+                "app.meal_planner.schema.preview_meal_plan",
                 new=AsyncMock(
                     side_effect=MealPlanGenerationError(
                         "AI meal planning is not configured."
@@ -329,8 +438,10 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
         ):
             result = await schema.execute(
                 """
-                mutation GenerateAiMealPlan($startDate: String!, $endDate: String!) {
-                  generateAiMealPlan(startDate: $startDate, endDate: $endDate)
+                mutation PreviewAiMealPlan($startDate: String!, $endDate: String!) {
+                  previewAiMealPlan(startDate: $startDate, endDate: $endDate) {
+                    date
+                  }
                 }
                 """,
                 variable_values={

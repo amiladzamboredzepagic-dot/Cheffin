@@ -6,8 +6,9 @@ from graphql import GraphQLError
 from app.db.database import get_database
 from app.meal_planner.service import (
     add_meal_to_plan,
-    generate_meal_plan,
+    apply_meal_plan,
     get_meal_plan,
+    preview_meal_plan,
     remove_meal_from_plan,
 )
 from app.meal_planner.ai_service import MealPlanGenerationError
@@ -30,6 +31,24 @@ class PlannedMeal:
     date: str
     meal: str
     recipe: PlannedMealRecipe
+
+
+@strawberry.type
+class AiMealPlanSuggestion:
+    date: str
+    meal: str
+    recipe_id: str
+    recipe_title: str
+    prep_time_minutes: int
+    servings: int
+    image_url: str | None
+
+
+@strawberry.input
+class AiMealPlanSelection:
+    date: str
+    meal: str
+    recipe_id: str
 
 
 def to_planned_meal(entry: dict[str, Any]) -> PlannedMeal:
@@ -74,25 +93,58 @@ class MealPlannerQuery:
 @strawberry.type
 class MealPlannerMutation:
     @strawberry.mutation
-    async def generate_ai_meal_plan(
+    async def preview_ai_meal_plan(
         self,
         info: strawberry.Info,
         start_date: str,
         end_date: str,
-    ) -> int:
+    ) -> list[AiMealPlanSuggestion]:
         owner_id = require_owner_id(info)
         try:
-            return await generate_meal_plan(
-                get_database(),
-                owner_id,
-                start_date,
-                end_date,
+            suggestions = await preview_meal_plan(
+                get_database(), owner_id, start_date, end_date
             )
         except MealPlanGenerationError as error:
             raise GraphQLError(
                 str(error),
                 extensions={"code": "MEAL_PLAN_GENERATION_FAILED"},
             ) from error
+        return [
+            AiMealPlanSuggestion(
+                date=suggestion["date"],
+                meal=suggestion["meal"],
+                recipe_id=suggestion["recipe_id"],
+                recipe_title=suggestion["recipe_title"],
+                prep_time_minutes=suggestion["prep_time_minutes"],
+                servings=suggestion["servings"],
+                image_url=suggestion["image_url"],
+            )
+            for suggestion in suggestions
+        ]
+
+    @strawberry.mutation
+    async def apply_ai_meal_plan(
+        self,
+        info: strawberry.Info,
+        start_date: str,
+        end_date: str,
+        assignments: list[AiMealPlanSelection],
+    ) -> int:
+        owner_id = require_owner_id(info)
+        return await apply_meal_plan(
+            get_database(),
+            owner_id,
+            start_date,
+            end_date,
+            [
+                {
+                    "date": assignment.date,
+                    "meal": assignment.meal,
+                    "recipe_id": assignment.recipe_id,
+                }
+                for assignment in assignments
+            ],
+        )
 
     @strawberry.mutation
     async def add_meal_to_plan(
