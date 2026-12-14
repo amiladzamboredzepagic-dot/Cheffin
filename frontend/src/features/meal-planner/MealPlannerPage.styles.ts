@@ -15,29 +15,6 @@ export const ToolbarGroup = styled(Flex)(({ theme }) => ({
   fontSize: 12,
 }))
 
-export const PlannerButton = styled('button')(({ theme }) => ({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 8,
-  minHeight: 44,
-  minWidth: 44,
-  padding: '0 14px',
-  border: `1px solid ${theme.palette.divider}`,
-  borderRadius: 9,
-  backgroundColor: theme.palette.background.input,
-  color: theme.palette.text.recipePrimary,
-  font: 'inherit',
-  fontWeight: 600,
-  cursor: 'pointer',
-  '&:hover': { borderColor: theme.palette.primary.light },
-  '&:focus-visible': { outline: `2px solid ${theme.palette.primary.light}` },
-  '&:disabled': {
-    cursor: 'wait',
-    opacity: 0.65,
-  },
-}))
-
 export const WeekHeading = styled(Flex)(({ theme }) => ({
   '& strong': {
     color: theme.palette.text.recipePrimary,

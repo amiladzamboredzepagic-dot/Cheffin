@@ -64,6 +64,7 @@ export function MealPlannerRecipeDetailsDialog({
             kind="secondary"
             text={t('common.close')}
             onClick={onClose}
+            sx={{ borderColor: 'primary.main' }}
           />
         </Flex>
       }

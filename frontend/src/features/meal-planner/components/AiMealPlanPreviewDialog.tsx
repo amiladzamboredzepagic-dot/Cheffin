@@ -128,6 +128,7 @@ export function AiMealPlanPreviewDialog({
             text={t('mealPlanner.aiPlanCancel')}
             disabled={applying || regenerating}
             onClick={onClose}
+            sx={{ borderColor: 'primary.main' }}
           />
           <ActionButton
             text={

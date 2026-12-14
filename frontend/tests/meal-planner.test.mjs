@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { ThemeProvider } from '@mui/material/styles'
 import { MemoryRouter } from 'react-router-dom'
 import {
   ApolloClient,
@@ -106,6 +107,37 @@ test('calendar renders active navigation and no shopping list', async () => {
   try {
     const { default: i18n } = await server.ssrLoadModule('/src/i18n/index.ts')
     await i18n.changeLanguage('en')
+    const { createAppTheme } = await server.ssrLoadModule('/src/theme/index.ts')
+    const { MealPlannerToolbar } = await server.ssrLoadModule(
+      '/src/features/meal-planner/components/MealPlannerToolbar.tsx',
+    )
+    for (const mode of ['light', 'dark']) {
+      const theme = createAppTheme(mode)
+      const buttonMarkup = renderToStaticMarkup(
+        createElement(
+          ThemeProvider,
+          { theme },
+          createElement(MealPlannerToolbar, {
+            view: 'week',
+            selectedDate: new Date(2026, 10, 4),
+            week: weekDates(new Date(2026, 10, 4)),
+            onMovePeriod: () => {},
+            onToday: () => {},
+            onViewChange: () => {},
+          }),
+        ),
+      ).toLowerCase()
+      assert.ok(
+        buttonMarkup.includes(
+          `border-color:${theme.palette.primary.main.toLowerCase()}`,
+        ),
+      )
+      assert.ok(
+        buttonMarkup.includes(
+          `color:${theme.palette.primary.main.toLowerCase()}`,
+        ),
+      )
+    }
     const { MealPlannerPage } = await server.ssrLoadModule(
       '/src/features/meal-planner/MealPlannerPage.tsx',
     )
@@ -117,7 +149,13 @@ test('calendar renders active navigation and no shopping list', async () => {
     assert.match(markup, /aria-label="Next week"/)
     assert.match(markup, /aria-label="Calendar view"/)
     assert.match(markup, /Generate with AI/)
-    assert.doesNotMatch(markup, / disabled=""/)
+    assert.match(markup, /disabled=""[^>]*>[^<]*(?:<[^>]+>)*.*Clear all meals/)
+    assert.ok(
+      markup.indexOf('aria-label="Generate with AI"') <
+        markup.indexOf('Clear all meals') &&
+        markup.indexOf('Clear all meals') <
+          markup.indexOf('aria-label="Meal planner calendar"'),
+    )
     assert.doesNotMatch(markup, /shopping list/i)
 
     const { MealPlannerWeekView } = await server.ssrLoadModule(
@@ -128,6 +166,18 @@ test('calendar renders active navigation and no shopping list', async () => {
     )
     const selectedDate = new Date(2026, 10, 4)
     const week = weekDates(selectedDate)
+    const toolbarMarkup = renderToStaticMarkup(
+      createElement(MealPlannerToolbar, {
+        view: 'week',
+        selectedDate,
+        week,
+        onMovePeriod: () => {},
+        onToday: () => {},
+        onViewChange: () => {},
+      }),
+    )
+    assert.doesNotMatch(toolbarMarkup, /Clear all meals/)
+    assert.doesNotMatch(toolbarMarkup, / disabled=""/)
     const plannedMeals = {
       '2026-11-04': {
         breakfast: {

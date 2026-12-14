@@ -74,7 +74,7 @@ export function RemovePlannedMealDialog({
             onClick={handleClose}
             disabled={loading}
             text={t('recipeCreate.cancelCollection')}
-            sx={{ width: '100%' }}
+            sx={{ width: '100%', borderColor: 'primary.main' }}
           />
         </Flex>
       }

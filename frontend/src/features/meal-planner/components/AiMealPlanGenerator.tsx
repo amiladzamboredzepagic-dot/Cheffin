@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { Sparkles } from 'lucide-react'
+import { ActionButton } from '../../../components/ui/actions/ActionButton'
 import { StatusAlert } from '../../../components/ui/feedback/StatusAlert'
 import { Flex } from '../../../components/ui/layout/Flex'
-import { PlannerButton } from '../MealPlannerPage.styles'
 import type { PlannedMealRecipe, PlannedMeals } from '../mealPlanner.data'
 import { AiMealPlanPreviewDialog } from './AiMealPlanPreviewDialog'
 import { useAiMealPlanGenerator } from '../hooks/useAiMealPlanGenerator'
@@ -38,20 +38,25 @@ export function AiMealPlanGenerator({
   } = useAiMealPlanGenerator(week)
 
   return (
-    <Flex direction="column" align="flex-start" gap={0} sx={{ mb: 3 }}>
-      <PlannerButton
+    <Flex direction="column" align="flex-start" gap={0} sx={{ minWidth: 0 }}>
+      <ActionButton
         type="button"
+        kind="secondary"
         onClick={() => void handleGenerate()}
         disabled={previewLoading || applyLoading}
         aria-label={t('mealPlanner.generateMealPlan')}
-      >
-        <Sparkles size={16} aria-hidden="true" />
-        {t(
-          previewLoading
-            ? 'mealPlanner.generatingMealPlan'
-            : 'mealPlanner.generateMealPlan',
-        )}
-      </PlannerButton>
+        sx={{ px: '19px', gap: '9px', height: { xs: 40, sm: 46 } }}
+        text={
+          <>
+            <Sparkles size={18} aria-hidden="true" />
+            {t(
+              previewLoading
+                ? 'mealPlanner.generatingMealPlan'
+                : 'mealPlanner.generateMealPlan',
+            )}
+          </>
+        }
+      />
       {generationError && (
         <StatusAlert severity="error" sx={{ mt: 1 }}>
           {t('mealPlanner.generateMealPlanError')}

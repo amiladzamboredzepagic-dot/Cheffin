@@ -99,7 +99,10 @@ difficulty, or rating data, and bookmarks there are temporary. Mutations
 require a bearer access token, as provided by the existing sign-in flow.
 
 The meal planner supports week and month navigation, adding and removing
-recipes, and generating a weekly plan with AI from recipes you own or have
+recipes, and clearing all planned meals for the displayed dates after
+confirmation. In month view this includes adjacent-month dates visible in the
+calendar; recipes remain in your library. It can also generate a weekly plan
+with AI from recipes you own or have
 saved. AI suggestions are reviewed before they are added; you can remove
 suggestions, request another recipe for a removed suggestion, or discard the
 preview. Replacement suggestions require another owned or saved recipe for

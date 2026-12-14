@@ -1,13 +1,29 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import type { SxProps, Theme } from '@mui/material/styles'
+import { ActionButton } from '../../../components/ui/actions/ActionButton'
 import { CustomSelectMenu } from '../../../components/ui/menus/CustomSelectMenu'
 import type { PlannerView } from '../mealPlanner.data'
 import {
-  PlannerButton,
   PlannerToolbar,
   ToolbarGroup,
   WeekHeading,
 } from '../MealPlannerPage.styles'
+
+const plannerButtonSx: SxProps<Theme> = (theme) => ({
+  minWidth: 44,
+  height: 44,
+  px: '14px',
+  borderColor: theme.palette.primary.main,
+  borderRadius: '9px',
+  font: 'inherit',
+  fontWeight: 600,
+  '&:hover:not(:disabled)': {
+    borderColor: theme.palette.primary.light,
+    backgroundColor: theme.palette.background.accent,
+  },
+  '&:focus-visible': { outline: `2px solid ${theme.palette.primary.light}` },
+})
 
 interface MealPlannerToolbarProps {
   view: PlannerView
@@ -41,16 +57,18 @@ export function MealPlannerToolbar({
   return (
     <PlannerToolbar justify="space-between" wrap="wrap" gap={2}>
       <ToolbarGroup wrap="wrap" gap={2}>
-        <PlannerButton
+        <ActionButton
+          type="button"
+          kind="secondary"
           onClick={() => onMovePeriod(-1)}
           aria-label={t(
             view === 'week'
               ? 'mealPlanner.previousWeek'
               : 'mealPlanner.previousMonth',
           )}
-        >
-          <ChevronLeft size={17} aria-hidden="true" />
-        </PlannerButton>
+          text={<ChevronLeft size={17} aria-hidden="true" />}
+          sx={plannerButtonSx}
+        />
         <WeekHeading
           direction="column"
           align="stretch"
@@ -66,17 +84,23 @@ export function MealPlannerToolbar({
             )}
           </span>
         </WeekHeading>
-        <PlannerButton
+        <ActionButton
+          type="button"
+          kind="secondary"
           onClick={() => onMovePeriod(1)}
           aria-label={t(
             view === 'week' ? 'mealPlanner.nextWeek' : 'mealPlanner.nextMonth',
           )}
-        >
-          <ChevronRight size={17} aria-hidden="true" />
-        </PlannerButton>
-        <PlannerButton onClick={onToday}>
-          {t('mealPlanner.today')}
-        </PlannerButton>
+          text={<ChevronRight size={17} aria-hidden="true" />}
+          sx={plannerButtonSx}
+        />
+        <ActionButton
+          type="button"
+          kind="secondary"
+          onClick={onToday}
+          text={t('mealPlanner.today')}
+          sx={plannerButtonSx}
+        />
       </ToolbarGroup>
       <ToolbarGroup wrap="wrap" gap={2}>
         <CustomSelectMenu
