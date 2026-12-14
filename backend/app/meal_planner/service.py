@@ -161,7 +161,8 @@ async def preview_meal_plan(
     owner_id: str,
     start_date: str,
     end_date: str,
-) -> int:
+    replacement: dict[str, str] | None = None,
+) -> list[dict[str, Any]]:
     start = parse_plan_date(start_date)
     end = parse_plan_date(end_date)
     if end - start != timedelta(days=6):
@@ -169,6 +170,16 @@ async def preview_meal_plan(
             "AI meal plans must cover exactly one week",
             extensions={"code": "BAD_USER_INPUT"},
         )
+    if replacement is not None:
+        replacement_date = parse_plan_date(replacement["date"])
+        validate_meal_type(replacement["meal"])
+        if not start <= replacement_date <= end or not ObjectId.is_valid(
+            replacement["recipe_id"]
+        ):
+            raise GraphQLError(
+                "Invalid replacement slot or recipe",
+                extensions={"code": "BAD_USER_INPUT"},
+            )
 
     entries_collection = database["meal_plan_entries"]
     existing_entries = [
@@ -193,8 +204,20 @@ async def preview_meal_plan(
         )
         not in occupied_slots
     ]
+    if replacement is not None:
+        empty_slots = [
+            slot
+            for slot in empty_slots
+            if slot["date"] == replacement["date"]
+            and slot["meal"] == replacement["meal"]
+        ]
+        if not empty_slots:
+            raise GraphQLError(
+                "The replacement slot is no longer empty",
+                extensions={"code": "BAD_USER_INPUT"},
+            )
     if not empty_slots:
-        return 0
+        return []
 
     recipe_projection = {
         "title": 1,
@@ -226,6 +249,14 @@ async def preview_meal_plan(
         )
         if recipe is not None:
             recipes_by_id[str(recipe["_id"])] = recipe
+
+    if replacement is not None:
+        recipes_by_id.pop(replacement["recipe_id"], None)
+        if not any(
+            recipe.get("meal_type") == replacement["meal"]
+            for recipe in recipes_by_id.values()
+        ):
+            return []
 
     meal_types_with_recipes = {
         recipe.get("meal_type") for recipe in recipes_by_id.values()

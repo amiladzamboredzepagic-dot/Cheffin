@@ -221,6 +221,113 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
                 "2026-12-14",
             )
 
+    async def test_replacement_only_suggests_another_recipe_for_the_empty_slot(self) -> None:
+        async def make_assignment(slots: list[dict], recipes: list[dict]):
+            self.assertEqual(slots, [{"date": "2026-12-08", "meal": "dinner"}])
+            self.assertEqual(
+                {recipe["id"] for recipe in recipes}, {str(self.saved_recipe_id)}
+            )
+            return [
+                MealPlanAssignment(
+                    date="2026-12-08",
+                    meal="dinner",
+                    recipe_id=str(self.saved_recipe_id),
+                )
+            ]
+
+        with (
+            patch("app.meal_planner.schema.get_database", return_value=self.database),
+            patch(
+                "app.meal_planner.service.recommend_meal_plan",
+                new=AsyncMock(side_effect=make_assignment),
+            ),
+        ):
+            result = await schema.execute(
+                """
+                mutation Replace($replacement: AiMealPlanSelection!) {
+                  previewAiMealPlan(
+                    startDate: "2026-12-07"
+                    endDate: "2026-12-13"
+                    replacement: $replacement
+                  ) { date meal recipeId }
+                }
+                """,
+                variable_values={
+                    "replacement": {
+                        "date": "2026-12-08",
+                        "meal": "dinner",
+                        "recipeId": str(self.own_recipe_id),
+                    }
+                },
+                context_value=SimpleNamespace(user={"sub": self.owner_id}),
+            )
+
+        self.assertIsNone(result.errors)
+        self.assertEqual(
+            result.data["previewAiMealPlan"],
+            [
+                {
+                    "date": "2026-12-08",
+                    "meal": "dinner",
+                    "recipeId": str(self.saved_recipe_id),
+                }
+            ],
+        )
+        self.assertEqual(
+            self.database["meal_plan_entries"].documents, [self.existing_entry]
+        )
+
+    async def test_replacement_reports_no_alternative_without_calling_ai(self) -> None:
+        self.database["saved_recipes"].documents.clear()
+        with patch(
+            "app.meal_planner.service.recommend_meal_plan", new_callable=AsyncMock
+        ) as recommend:
+            result = await preview_meal_plan(
+                self.database,
+                self.owner_id,
+                "2026-12-07",
+                "2026-12-13",
+                {
+                    "date": "2026-12-08",
+                    "meal": "dinner",
+                    "recipe_id": str(self.own_recipe_id),
+                },
+            )
+        self.assertEqual(result, [])
+        recommend.assert_not_awaited()
+
+    async def test_replacement_rejects_occupied_and_out_of_week_slots(self) -> None:
+        for date in ("2026-12-07", "2026-12-14"):
+            with self.subTest(date=date), self.assertRaises(GraphQLError):
+                await preview_meal_plan(
+                    self.database,
+                    self.owner_id,
+                    "2026-12-07",
+                    "2026-12-13",
+                    {
+                        "date": date,
+                        "meal": "dinner",
+                        "recipe_id": str(self.own_recipe_id),
+                    },
+                )
+
+    async def test_full_week_preview_returns_empty_list(self) -> None:
+        self.database["meal_plan_entries"].documents.extend(
+            {
+                "owner_id": self.owner_id,
+                "date": f"2026-12-{day:02}",
+                "meal": meal,
+            }
+            for day in range(7, 14)
+            for meal in ("breakfast", "lunch", "dinner", "dessert")
+        )
+        self.assertEqual(
+            await preview_meal_plan(
+                self.database, self.owner_id, "2026-12-07", "2026-12-13"
+            ),
+            [],
+        )
+
     async def test_ai_response_is_validated_and_parsed(self) -> None:
         content = '{"assignments":[{"slot_index":0,"recipe_index":0}]}'
         client = _FakeOpenAiClient(content)

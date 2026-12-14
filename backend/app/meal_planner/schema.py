@@ -98,11 +98,24 @@ class MealPlannerMutation:
         info: strawberry.Info,
         start_date: str,
         end_date: str,
+        replacement: AiMealPlanSelection | None = None,
     ) -> list[AiMealPlanSuggestion]:
         owner_id = require_owner_id(info)
         try:
             suggestions = await preview_meal_plan(
-                get_database(), owner_id, start_date, end_date
+                get_database(),
+                owner_id,
+                start_date,
+                end_date,
+                (
+                    {
+                        "date": replacement.date,
+                        "meal": replacement.meal,
+                        "recipe_id": replacement.recipe_id,
+                    }
+                    if replacement is not None
+                    else None
+                ),
             )
         except MealPlanGenerationError as error:
             raise GraphQLError(
