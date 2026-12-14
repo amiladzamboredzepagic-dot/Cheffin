@@ -72,6 +72,13 @@ class FakeCollection:
         ]
         return SimpleNamespace(deleted_count=len(matches))
 
+    async def delete_one(self, query: dict) -> SimpleNamespace:
+        for index, document in enumerate(self.documents):
+            if all(document.get(key) == value for key, value in query.items()):
+                self.documents.pop(index)
+                return SimpleNamespace(deleted_count=1)
+        return SimpleNamespace(deleted_count=0)
+
 
 class FakeDatabase:
     def __init__(self, recipes: list[dict], saved_recipes: list[dict]) -> None:
@@ -133,6 +140,21 @@ class MealPlannerTests(unittest.IsolatedAsyncioTestCase):
                 "meal": meal,
                 "recipeId": str(recipe_id or self.own_recipe_id),
             },
+            context_value=self.context,
+        )
+
+    async def execute_remove(
+        self,
+        date: str = "2026-12-10",
+        meal: str = "dinner",
+    ):
+        return await schema.execute(
+            """
+            mutation RemoveMeal($date: String!, $meal: String!) {
+              removeMealFromPlan(date: $date, meal: $meal)
+            }
+            """,
+            variable_values={"date": date, "meal": meal},
             context_value=self.context,
         )
 
@@ -251,6 +273,57 @@ class MealPlannerTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsNotNone(result.errors)
             self.assertEqual(result.errors[0].extensions["code"], "NOT_FOUND")
         self.assertEqual(self.database["meal_plan_entries"].documents, [])
+
+    async def test_removes_only_the_current_owners_meal_from_the_slot(self) -> None:
+        other_owner_entry = {
+            "_id": ObjectId(),
+            "owner_id": "user-2",
+            "date": "2026-12-10",
+            "meal": "dinner",
+            "recipe_id": self.saved_recipe_id,
+        }
+        same_owner_other_meal = {
+            "_id": ObjectId(),
+            "owner_id": self.owner_id,
+            "date": "2026-12-10",
+            "meal": "lunch",
+            "recipe_id": self.own_recipe_id,
+        }
+        target_entry = {
+            "_id": ObjectId(),
+            "owner_id": self.owner_id,
+            "date": "2026-12-10",
+            "meal": "dinner",
+            "recipe_id": self.own_recipe_id,
+        }
+        self.database["meal_plan_entries"].documents.extend(
+            [other_owner_entry, same_owner_other_meal, target_entry]
+        )
+
+        with patch(
+            "app.meal_planner.schema.get_database",
+            return_value=self.database,
+        ):
+            result = await self.execute_remove()
+
+        self.assertIsNone(result.errors)
+        self.assertIs(result.data["removeMealFromPlan"], True)
+        self.assertEqual(
+            self.database["meal_plan_entries"].documents,
+            [other_owner_entry, same_owner_other_meal],
+        )
+
+    async def test_remove_rejects_invalid_date_and_meal(self) -> None:
+        with patch(
+            "app.meal_planner.schema.get_database",
+            return_value=self.database,
+        ):
+            invalid_date = await self.execute_remove(date="2026-02-30")
+            invalid_meal = await self.execute_remove(meal="snack")
+
+        for result in (invalid_date, invalid_meal):
+            self.assertIsNotNone(result.errors)
+            self.assertEqual(result.errors[0].extensions["code"], "BAD_USER_INPUT")
 
 
 if __name__ == "__main__":

@@ -90,6 +90,23 @@ async def add_meal_to_plan(
     )
 
 
+async def remove_meal_from_plan(
+    database: Any,
+    owner_id: str,
+    date_value: str,
+    meal: str,
+) -> None:
+    plan_date = parse_plan_date(date_value)
+    validate_meal_type(meal)
+    await database["meal_plan_entries"].delete_one(
+        {
+            "owner_id": owner_id,
+            "date": plan_date.isoformat(),
+            "meal": meal,
+        }
+    )
+
+
 async def get_meal_plan(
     database: Any,
     owner_id: str,

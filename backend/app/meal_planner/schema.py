@@ -3,7 +3,11 @@ from typing import Any
 
 import strawberry
 from app.db.database import get_database
-from app.meal_planner.service import add_meal_to_plan, get_meal_plan
+from app.meal_planner.service import (
+    add_meal_to_plan,
+    get_meal_plan,
+    remove_meal_from_plan,
+)
 from app.recipes.schema import require_owner_id
 
 
@@ -81,5 +85,21 @@ class MealPlannerMutation:
             date,
             meal,
             recipe_id,
+        )
+        return True
+
+    @strawberry.mutation
+    async def remove_meal_from_plan(
+        self,
+        info: strawberry.Info,
+        date: str,
+        meal: str,
+    ) -> bool:
+        owner_id = require_owner_id(info)
+        await remove_meal_from_plan(
+            get_database(),
+            owner_id,
+            date,
+            meal,
         )
         return True
