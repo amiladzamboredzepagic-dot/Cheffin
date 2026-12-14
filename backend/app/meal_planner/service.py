@@ -113,6 +113,28 @@ async def remove_meal_from_plan(
     )
 
 
+async def clear_meal_plan(
+    database: Any,
+    owner_id: str,
+    start_date: str,
+    end_date: str,
+) -> int:
+    start = parse_plan_date(start_date)
+    end = parse_plan_date(end_date)
+    if end < start or end - start > timedelta(days=41):
+        raise GraphQLError(
+            "Clear range must contain between 1 and 42 days",
+            extensions={"code": "BAD_USER_INPUT"},
+        )
+    result = await database["meal_plan_entries"].delete_many(
+        {
+            "owner_id": owner_id,
+            "date": {"$gte": start.isoformat(), "$lte": end.isoformat()},
+        }
+    )
+    return result.deleted_count
+
+
 async def get_meal_plan(
     database: Any,
     owner_id: str,

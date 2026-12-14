@@ -62,10 +62,18 @@ class FakeCollection:
         return SimpleNamespace(matched_count=1, upserted_id=None)
 
     async def delete_many(self, query: dict) -> SimpleNamespace:
+        date_filter = query.get("date", {})
         matches = [
             document
             for document in self.documents
-            if all(document.get(key) == value for key, value in query.items())
+            if all(
+                document.get(key) == value
+                for key, value in query.items()
+                if key != "date"
+            )
+            and date_filter.get("$gte", document.get("date"))
+            <= document.get("date")
+            <= date_filter.get("$lte", document.get("date"))
         ]
         self.documents[:] = [
             document for document in self.documents if document not in matches
@@ -156,6 +164,22 @@ class MealPlannerTests(unittest.IsolatedAsyncioTestCase):
             """,
             variable_values={"date": date, "meal": meal},
             context_value=self.context,
+        )
+
+    async def execute_clear(
+        self,
+        start_date: str = "2026-12-07",
+        end_date: str = "2026-12-13",
+        context: SimpleNamespace | None = None,
+    ):
+        return await schema.execute(
+            """
+            mutation ClearMealPlan($startDate: String!, $endDate: String!) {
+              clearMealPlan(startDate: $startDate, endDate: $endDate)
+            }
+            """,
+            variable_values={"startDate": start_date, "endDate": end_date},
+            context_value=context if context is not None else self.context,
         )
 
     async def test_add_and_replace_meal_and_list_date_range(self) -> None:
@@ -324,6 +348,63 @@ class MealPlannerTests(unittest.IsolatedAsyncioTestCase):
         for result in (invalid_date, invalid_meal):
             self.assertIsNotNone(result.errors)
             self.assertEqual(result.errors[0].extensions["code"], "BAD_USER_INPUT")
+
+    async def test_clear_only_removes_current_owners_entries_in_inclusive_range(self) -> None:
+        entries = [
+            {"owner_id": owner, "date": date, "meal": "dinner"}
+            for owner, date in [
+                (self.owner_id, "2026-12-06"),
+                (self.owner_id, "2026-12-07"),
+                (self.owner_id, "2026-12-13"),
+                (self.owner_id, "2026-12-14"),
+                ("user-2", "2026-12-10"),
+            ]
+        ]
+        self.database["meal_plan_entries"].documents.extend(entries)
+        with patch(
+            "app.meal_planner.schema.get_database", return_value=self.database
+        ):
+            result = await self.execute_clear()
+
+        self.assertIsNone(result.errors)
+        self.assertEqual(result.data, {"clearMealPlan": 2})
+        self.assertEqual(
+            self.database["meal_plan_entries"].documents,
+            [entries[0], entries[3], entries[4]],
+        )
+        self.assertEqual(
+            self.database["recipes"].documents, [self.own_recipe, self.saved_recipe]
+        )
+        self.assertEqual(len(self.database["saved_recipes"].documents), 1)
+
+    async def test_clear_rejects_invalid_ranges_and_unauthenticated_requests(self) -> None:
+        entry = {"owner_id": self.owner_id, "date": "2026-12-10", "meal": "dinner"}
+        self.database["meal_plan_entries"].documents.append(entry)
+        with patch(
+            "app.meal_planner.schema.get_database", return_value=self.database
+        ):
+            invalid_date = await self.execute_clear(start_date="2026-02-30")
+            reversed_range = await self.execute_clear(
+                start_date="2026-12-14", end_date="2026-12-07"
+            )
+            too_long = await self.execute_clear(
+                start_date="2026-12-01", end_date="2027-01-12"
+            )
+            unauthorized = await self.execute_clear(context=SimpleNamespace(user=None))
+
+        for result in (invalid_date, reversed_range, too_long):
+            self.assertIsNotNone(result.errors)
+            self.assertEqual(result.errors[0].extensions["code"], "BAD_USER_INPUT")
+        self.assertIsNotNone(unauthorized.errors)
+        self.assertEqual(self.database["meal_plan_entries"].documents, [entry])
+
+    async def test_clear_accepts_42_day_month_grid_and_empty_result(self) -> None:
+        with patch(
+            "app.meal_planner.schema.get_database", return_value=self.database
+        ):
+            result = await self.execute_clear("2026-11-30", "2027-01-10")
+        self.assertIsNone(result.errors)
+        self.assertEqual(result.data, {"clearMealPlan": 0})
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ from app.db.database import get_database
 from app.meal_planner.service import (
     add_meal_to_plan,
     apply_meal_plan,
+    clear_meal_plan,
     get_meal_plan,
     preview_meal_plan,
     remove_meal_from_plan,
@@ -192,3 +193,15 @@ class MealPlannerMutation:
             meal,
         )
         return True
+
+    @strawberry.mutation
+    async def clear_meal_plan(
+        self,
+        info: strawberry.Info,
+        start_date: str,
+        end_date: str,
+    ) -> int:
+        owner_id = require_owner_id(info)
+        return await clear_meal_plan(
+            get_database(), owner_id, start_date, end_date
+        )
