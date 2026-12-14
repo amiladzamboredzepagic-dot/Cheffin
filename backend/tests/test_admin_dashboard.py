@@ -137,7 +137,7 @@ class AdminDashboardTests(unittest.IsolatedAsyncioTestCase):
             }
         """
 
-        with patch("app.graphql.schema.get_database", return_value=database):
+        with patch("app.graphql.admin.get_database", return_value=database):
             result = await schema.execute(
                 query,
                 context_value=SimpleNamespace(

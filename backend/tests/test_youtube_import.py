@@ -9,7 +9,7 @@ from graphql import GraphQLError
 from yt_dlp.utils import DownloadError
 
 from app.core.config import settings
-from app.graphql.schema import Mutation
+from app.graphql.schema import Mutation, schema
 from app.recipes.youtube_import import (
     MAX_TRANSCRIPT_CHARACTERS,
     RecipeDraftData,
@@ -266,7 +266,7 @@ class RecipeLibraryTests(unittest.IsolatedAsyncioTestCase):
         )
 
         with patch(
-            "app.graphql.schema.extract_youtube_recipe",
+            "app.graphql.youtube.extract_youtube_recipe",
             return_value=("abcdefghijk", draft),
         ):
             result = await Mutation().extract_youtube_recipe(
@@ -290,6 +290,40 @@ class RecipeLibraryTests(unittest.IsolatedAsyncioTestCase):
             await Mutation().extract_youtube_recipe(
                 info, "https://youtu.be/abcdefghijk"
             )
+
+    async def test_extract_mutation_is_exposed_through_composed_schema(self) -> None:
+        draft = RecipeDraftData(
+            title="Tomato rice",
+            description="A simple rice dish.",
+            ingredients=["1 cup rice"],
+            instructions=["Cook the rice"],
+        )
+        with patch(
+            "app.graphql.youtube.extract_youtube_recipe",
+            return_value=("abcdefghijk", draft),
+        ):
+            result = await schema.execute(
+                """
+                mutation {
+                  extractYoutubeRecipe(url: "https://youtu.be/abcdefghijk") {
+                    title
+                    sourceUrl
+                  }
+                }
+                """,
+                context_value=SimpleNamespace(user={"sub": "user-123"}),
+            )
+
+        self.assertIsNone(result.errors)
+        self.assertEqual(
+            result.data,
+            {
+                "extractYoutubeRecipe": {
+                    "title": "Tomato rice",
+                    "sourceUrl": "https://www.youtube.com/watch?v=abcdefghijk",
+                }
+            },
+        )
 
 
 if __name__ == "__main__":
