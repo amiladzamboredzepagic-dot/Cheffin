@@ -1,8 +1,14 @@
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from bson import ObjectId
 from graphql import GraphQLError
+from pymongo.errors import DuplicateKeyError
+
+from app.meal_planner.ai_service import (
+    MealPlanGenerationError,
+    recommend_meal_plan,
+)
 
 MEAL_TYPES = frozenset({"breakfast", "lunch", "dinner", "dessert"})
 
@@ -148,3 +154,154 @@ async def get_meal_plan(
             }
         )
     return meals
+
+
+async def generate_meal_plan(
+    database: Any,
+    owner_id: str,
+    start_date: str,
+    end_date: str,
+) -> int:
+    start = parse_plan_date(start_date)
+    end = parse_plan_date(end_date)
+    if end - start != timedelta(days=6):
+        raise GraphQLError(
+            "AI meal plans must cover exactly one week",
+            extensions={"code": "BAD_USER_INPUT"},
+        )
+
+    entries_collection = database["meal_plan_entries"]
+    existing_entries = [
+        entry
+        async for entry in entries_collection.find(
+            {
+                "owner_id": owner_id,
+                "date": {"$gte": start.isoformat(), "$lte": end.isoformat()},
+            }
+        )
+    ]
+    occupied_slots = {
+        (entry["date"], entry["meal"]) for entry in existing_entries
+    }
+    empty_slots = [
+        {"date": (start + timedelta(days=offset)).isoformat(), "meal": meal}
+        for offset in range(7)
+        for meal in sorted(MEAL_TYPES)
+        if (
+            (start + timedelta(days=offset)).isoformat(),
+            meal,
+        )
+        not in occupied_slots
+    ]
+    if not empty_slots:
+        return 0
+
+    recipe_projection = {
+        "title": 1,
+        "meal_type": 1,
+        "dietary_preferences": 1,
+        "cuisine": 1,
+        "prep_time_minutes": 1,
+        "is_private": 1,
+        "owner_id": 1,
+    }
+    recipes_collection = database["recipes"]
+    recipes_by_id: dict[str, dict[str, Any]] = {}
+    owned_recipes = recipes_collection.find(
+        {"owner_id": owner_id},
+        recipe_projection,
+    )
+    async for recipe in owned_recipes:
+        recipes_by_id[str(recipe["_id"])] = recipe
+
+    saved_documents = database["saved_recipes"].find({"owner_id": owner_id})
+    async for saved_document in saved_documents:
+        recipe = await recipes_collection.find_one(
+            {
+                "_id": saved_document["recipe_id"],
+                "is_private": False,
+            }
+        )
+        if recipe is not None:
+            recipes_by_id[str(recipe["_id"])] = recipe
+
+    meal_types_with_recipes = {
+        recipe.get("meal_type") for recipe in recipes_by_id.values()
+    }
+    eligible_slots = [
+        slot for slot in empty_slots if slot["meal"] in meal_types_with_recipes
+    ]
+    if not eligible_slots:
+        raise MealPlanGenerationError(
+            "Add or save recipes matching the empty meal types before generating a plan."
+        )
+
+    candidate_ids_by_meal: dict[str, set[str]] = {
+        meal: {
+            recipe_id
+            for recipe_id, recipe in recipes_by_id.items()
+            if recipe.get("meal_type") == meal
+        }
+        for meal in MEAL_TYPES
+    }
+    model_recipes = [
+        {
+            "id": recipe_id,
+            "title": recipe.get("title", ""),
+            "meal_type": recipe.get("meal_type", ""),
+            "dietary_preferences": recipe.get("dietary_preferences") or [],
+            "cuisine": recipe.get("cuisine"),
+            "prep_time_minutes": recipe.get("prep_time_minutes"),
+        }
+        for recipe_id, recipe in recipes_by_id.items()
+    ]
+    assignments = await recommend_meal_plan(eligible_slots, model_recipes)
+
+    eligible_slot_keys = {
+        (slot["date"], slot["meal"]) for slot in eligible_slots
+    }
+    assignment_keys: set[tuple[str, str]] = set()
+    for assignment in assignments:
+        slot_key = (assignment.date, assignment.meal)
+        if (
+            slot_key not in eligible_slot_keys
+            or slot_key in assignment_keys
+            or assignment.recipe_id not in candidate_ids_by_meal[assignment.meal]
+        ):
+            raise MealPlanGenerationError(
+                "The AI returned a meal plan containing an unavailable recipe or slot."
+            )
+        assignment_keys.add(slot_key)
+
+    if assignment_keys != eligible_slot_keys:
+        raise MealPlanGenerationError(
+            "The AI returned an incomplete meal plan. Please try again."
+        )
+
+    now = datetime.now(timezone.utc)
+    added_count = 0
+    for assignment in assignments:
+        try:
+            result = await entries_collection.update_one(
+                {
+                    "owner_id": owner_id,
+                    "date": assignment.date,
+                    "meal": assignment.meal,
+                },
+                {
+                    "$setOnInsert": {
+                        "owner_id": owner_id,
+                        "date": assignment.date,
+                        "meal": assignment.meal,
+                        "recipe_id": ObjectId(assignment.recipe_id),
+                        "created_at": now,
+                        "updated_at": now,
+                    }
+                },
+                upsert=True,
+            )
+        except DuplicateKeyError:
+            continue
+        if result.upserted_id is not None:
+            added_count += 1
+    return added_count

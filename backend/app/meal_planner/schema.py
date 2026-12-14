@@ -2,12 +2,15 @@ from base64 import b64encode
 from typing import Any
 
 import strawberry
+from graphql import GraphQLError
 from app.db.database import get_database
 from app.meal_planner.service import (
     add_meal_to_plan,
+    generate_meal_plan,
     get_meal_plan,
     remove_meal_from_plan,
 )
+from app.meal_planner.ai_service import MealPlanGenerationError
 from app.recipes.schema import require_owner_id
 
 
@@ -70,6 +73,27 @@ class MealPlannerQuery:
 
 @strawberry.type
 class MealPlannerMutation:
+    @strawberry.mutation
+    async def generate_ai_meal_plan(
+        self,
+        info: strawberry.Info,
+        start_date: str,
+        end_date: str,
+    ) -> int:
+        owner_id = require_owner_id(info)
+        try:
+            return await generate_meal_plan(
+                get_database(),
+                owner_id,
+                start_date,
+                end_date,
+            )
+        except MealPlanGenerationError as error:
+            raise GraphQLError(
+                str(error),
+                extensions={"code": "MEAL_PLAN_GENERATION_FAILED"},
+            ) from error
+
     @strawberry.mutation
     async def add_meal_to_plan(
         self,
