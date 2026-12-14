@@ -79,7 +79,6 @@ export function MealPlannerToolbar({
         </PlannerButton>
       </ToolbarGroup>
       <ToolbarGroup wrap="wrap" gap={2}>
-        <span>{t('mealPlanner.planningComingSoon')}</span>
         <CustomSelectMenu
           label={t('mealPlanner.calendarView')}
           hideLabel

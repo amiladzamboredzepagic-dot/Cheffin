@@ -1,6 +1,5 @@
 {
   "mealPlanner": {
-    "planningComingSoon": "Planiranje obroka uskoro",
     "previousWeek": "Prethodna sedmica",
     "nextWeek": "Naredna sedmica",
     "previousMonth": "Prethodni mjesec",
@@ -32,7 +31,12 @@
     "noRecipesInCollection": "Ova kolekcija još nema recepata.",
     "addMealError": "Recept nije moguće dodati u plan obroka. Pokušajte ponovo.",
     "removeMealError": "Recept nije moguće ukloniti iz plana obroka. Pokušajte ponovo.",
-    "mealPlanLoadError": "Plan obroka nije moguće učitati. Pokušajte ponovo."
+    "mealPlanLoadError": "Plan obroka nije moguće učitati. Pokušajte ponovo.",
+    "generateMealPlan": "Napravi plan uz AI",
+    "generatingMealPlan": "Pravljenje plana...",
+    "generateMealPlanSuccess": "Dodano je {{count}} AI odabranih obroka. Postojeći obroci su ostali nepromijenjeni.",
+    "generateMealPlanNoMeals": "Nijedan novi obrok nije dodan. Sedmica je možda već isplanirana.",
+    "generateMealPlanError": "Plan obroka nije moguće napraviti. Provjerite sačuvane recepte i pokušajte ponovo."
   },
   "library": {
     "eyebrow": "Tvoja mala kuharica",

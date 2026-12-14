@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageContainer } from '../../components/ui/layout/PageContainer'
 import { SectionIntroduction } from '../../components/ui/layout/SectionIntroduction'
+import { AiMealPlanGenerator } from './components/AiMealPlanGenerator'
 import { MealPlannerCalendar } from './components/MealPlannerCalendar'
 import { MealPlannerRecipeDetailsDialog } from './components/MealPlannerRecipeDetailsDialog'
 import { RemovePlannedMealDialog } from './components/RemovePlannedMealDialog'
@@ -57,6 +58,7 @@ export function MealPlannerPage() {
           onToday={goToToday}
           onViewChange={changeView}
         />
+        <AiMealPlanGenerator week={week} />
         <MealPlannerCalendar
           view={view}
           days={days}

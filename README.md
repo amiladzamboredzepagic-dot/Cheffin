@@ -98,8 +98,10 @@ recipes alongside samples; published recipes do not yet have dietary, cuisine,
 difficulty, or rating data, and bookmarks there are temporary. Mutations
 require a bearer access token, as provided by the existing sign-in flow.
 
-The meal planner supports week and month navigation; adding or removing meals
-is not available yet.
+The meal planner supports week and month navigation, adding and removing
+recipes, and generating a weekly plan with AI from recipes you own or have
+saved. AI generation only fills empty meal slots and requires `OPENAI_API_KEY`
+to be configured on the backend.
 
 Published recipe details show the creator's name and profile photo. Profile
 photos are saved to the account when the profile is saved; JPEG and PNG images

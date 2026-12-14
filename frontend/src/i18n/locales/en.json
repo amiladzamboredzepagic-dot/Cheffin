@@ -1,6 +1,5 @@
 {
   "mealPlanner": {
-    "planningComingSoon": "Meal planning coming soon",
     "previousWeek": "Previous week",
     "nextWeek": "Next week",
     "previousMonth": "Previous month",
@@ -32,7 +31,12 @@
     "noRecipesInCollection": "This collection has no recipes yet.",
     "addMealError": "Couldn't add this recipe to your meal plan. Please try again.",
     "removeMealError": "Couldn't remove this recipe from your meal plan. Please try again.",
-    "mealPlanLoadError": "Couldn't load your meal plan. Please try again."
+    "mealPlanLoadError": "Couldn't load your meal plan. Please try again.",
+    "generateMealPlan": "Generate with AI",
+    "generatingMealPlan": "Generating plan...",
+    "generateMealPlanSuccess": "Added {{count}} AI-selected meals. Existing meals were left unchanged.",
+    "generateMealPlanNoMeals": "No new meals were added. This week may already be full.",
+    "generateMealPlanError": "Couldn't generate a meal plan. Check your saved recipes and try again."
   },
   "library": {
     "eyebrow": "Your own little cookbook",

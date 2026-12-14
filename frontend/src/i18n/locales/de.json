@@ -1,6 +1,5 @@
 {
   "mealPlanner": {
-    "planningComingSoon": "Essensplanung folgt bald",
     "previousWeek": "Vorherige Woche",
     "nextWeek": "Nächste Woche",
     "previousMonth": "Vorheriger Monat",
@@ -32,7 +31,12 @@
     "noRecipesInCollection": "Diese Sammlung enthält noch keine Rezepte.",
     "addMealError": "Dieses Rezept konnte nicht zum Essensplan hinzugefügt werden. Bitte versuche es erneut.",
     "removeMealError": "Dieses Rezept konnte nicht aus dem Essensplan entfernt werden. Bitte versuche es erneut.",
-    "mealPlanLoadError": "Dein Essensplan konnte nicht geladen werden. Bitte versuche es erneut."
+    "mealPlanLoadError": "Dein Essensplan konnte nicht geladen werden. Bitte versuche es erneut.",
+    "generateMealPlan": "Mit KI planen",
+    "generatingMealPlan": "Plan wird erstellt...",
+    "generateMealPlanSuccess": "{{count}} KI-ausgewählte Mahlzeiten hinzugefügt. Bestehende Mahlzeiten wurden beibehalten.",
+    "generateMealPlanNoMeals": "Es wurden keine neuen Mahlzeiten hinzugefügt. Diese Woche ist möglicherweise bereits vollständig geplant.",
+    "generateMealPlanError": "Der Essensplan konnte nicht erstellt werden. Prüfe deine gespeicherten Rezepte und versuche es erneut."
   },
   "library": {
     "eyebrow": "Dein eigenes kleines Kochbuch",

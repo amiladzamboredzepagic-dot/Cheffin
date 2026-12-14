@@ -116,7 +116,7 @@ test('calendar renders active navigation and no shopping list', async () => {
     assert.match(markup, /aria-label="Previous week"/)
     assert.match(markup, /aria-label="Next week"/)
     assert.match(markup, /aria-label="Calendar view"/)
-    assert.match(markup, /Meal planning coming soon/)
+    assert.match(markup, /Generate with AI/)
     assert.doesNotMatch(markup, / disabled=""/)
     assert.doesNotMatch(markup, /shopping list/i)
 

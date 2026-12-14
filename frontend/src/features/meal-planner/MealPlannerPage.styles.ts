@@ -32,6 +32,10 @@ export const PlannerButton = styled('button')(({ theme }) => ({
   cursor: 'pointer',
   '&:hover': { borderColor: theme.palette.primary.light },
   '&:focus-visible': { outline: `2px solid ${theme.palette.primary.light}` },
+  '&:disabled': {
+    cursor: 'wait',
+    opacity: 0.65,
+  },
 }))
 
 export const WeekHeading = styled(Flex)(({ theme }) => ({
