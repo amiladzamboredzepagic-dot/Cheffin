@@ -46,7 +46,12 @@
     "applyingMealPlan": "Dodavanje obroka...",
     "aiPlanCancel": "Odbaci plan",
     "aiPlanRemoveSuggestion": "Ukloni {{title}} iz prijedloga",
-    "aiPlanNoSuggestions": "Nema više prijedloga. Možete dodati nijedan obrok ili otkazati plan.",
+    "aiPlanNoSuggestions": "Nema više prijedloga. Napravite novi prijedlog ili odbacite plan.",
+    "aiPlanRegenerate": "Predloži drugi",
+    "aiPlanRegenerateFor": "Predloži drugi obrok za {{meal}}, {{date}}",
+    "aiPlanRegenerating": "Pravljenje prijedloga...",
+    "aiPlanRegenerateError": "Novi prijedlog nije moguće napraviti. Pokušajte ponovo.",
+    "aiPlanNoAlternative": "Nema drugog sačuvanog ili vlastitog recepta za ovu vrstu obroka.",
     "aiPlanApplyError": "Obroke nije moguće dodati u potpunosti. Postojeći obroci nisu zamijenjeni. Provjerite kalendar prije ponovnog pokušaja."
   },
   "library": {

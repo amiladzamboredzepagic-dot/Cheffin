@@ -15,6 +15,11 @@ export interface AiMealPlanSuggestion {
 interface MealPlanVariables {
   startDate: string
   endDate: string
+  replacement?: {
+    date: string
+    meal: Meal
+    recipeId: string
+  }
 }
 
 interface ApplyAiMealPlanVariables extends MealPlanVariables {
@@ -26,8 +31,16 @@ interface ApplyAiMealPlanVariables extends MealPlanVariables {
 }
 
 const PREVIEW_AI_MEAL_PLAN = gql`
-  mutation PreviewAiMealPlan($startDate: String!, $endDate: String!) {
-    previewAiMealPlan(startDate: $startDate, endDate: $endDate) {
+  mutation PreviewAiMealPlan(
+    $startDate: String!
+    $endDate: String!
+    $replacement: AiMealPlanSelection
+  ) {
+    previewAiMealPlan(
+      startDate: $startDate
+      endDate: $endDate
+      replacement: $replacement
+    ) {
       date
       meal
       recipeId
@@ -67,9 +80,13 @@ export function useAiMealPlanMutations() {
     },
   )
 
-  const previewAiMealPlan = async (startDate: string, endDate: string) => {
+  const previewAiMealPlan = async (
+    startDate: string,
+    endDate: string,
+    replacement?: MealPlanVariables['replacement'],
+  ) => {
     const result = await previewMutation({
-      variables: { startDate, endDate },
+      variables: { startDate, endDate, replacement },
     })
     if (!result.data?.previewAiMealPlan) {
       throw new Error('Generating an AI meal plan returned no result')

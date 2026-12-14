@@ -209,6 +209,27 @@ test('calendar renders active navigation and no shopping list', async () => {
     )
     assert.doesNotMatch(previewMarkup, /Add meal/)
 
+    const { AiMealPlanPreviewCalendar } = await server.ssrLoadModule(
+      '/src/features/meal-planner/components/AiMealPlanPreviewCalendar.tsx',
+    )
+    const replacementMarkup = renderToStaticMarkup(
+      createElement(AiMealPlanPreviewCalendar, {
+        week,
+        today: selectedDate,
+        plannedMeals,
+        suggestions: [],
+        applying: false,
+        regenerating: false,
+        regenerableSlots: new Set(['2026-11-04:lunch']),
+        onViewRecipe: () => {},
+        onRemoveSuggestion: () => {},
+        onRegenerate: () => {},
+      }),
+    )
+    assert.equal((replacementMarkup.match(/Suggest another/g) ?? []).length, 2)
+    assert.match(replacementMarkup, /Suggest another Lunch for/)
+    assert.doesNotMatch(replacementMarkup, /Add meal/)
+
     const { AuthContext } = await server.ssrLoadModule(
       '/src/context/auth-context.ts',
     )

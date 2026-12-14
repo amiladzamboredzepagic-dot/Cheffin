@@ -20,6 +20,9 @@ interface MealPlannerMealSlotProps {
   removing: boolean
   previewMode?: boolean
   suggested?: boolean
+  canRegenerate?: boolean
+  onRegenerate?: (date: Date, meal: Meal) => void
+  regenerating?: boolean
 }
 
 export function MealPlannerMealSlot({
@@ -32,6 +35,9 @@ export function MealPlannerMealSlot({
   removing,
   previewMode = false,
   suggested = false,
+  canRegenerate = false,
+  onRegenerate,
+  regenerating = false,
 }: MealPlannerMealSlotProps) {
   const { t } = useTranslation()
 
@@ -79,6 +85,8 @@ export function MealPlannerMealSlot({
           meal={meal}
           onAddMeal={onAddMeal}
           readOnly={previewMode}
+          onRegenerate={canRegenerate ? onRegenerate : undefined}
+          regenerating={regenerating}
         />
       )}
     </MealCard>

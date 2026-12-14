@@ -46,7 +46,12 @@
     "applyingMealPlan": "Adding meals...",
     "aiPlanCancel": "Discard plan",
     "aiPlanRemoveSuggestion": "Remove {{title}} from this proposal",
-    "aiPlanNoSuggestions": "There are no suggestions left. Add no meals or cancel this plan.",
+    "aiPlanNoSuggestions": "There are no suggestions left. Generate a replacement or discard the plan.",
+    "aiPlanRegenerate": "Suggest another",
+    "aiPlanRegenerateFor": "Suggest another {{meal}} for {{date}}",
+    "aiPlanRegenerating": "Generating...",
+    "aiPlanRegenerateError": "Couldn't generate a replacement. Please try again.",
+    "aiPlanNoAlternative": "No other saved or owned recipe matches this meal type.",
     "aiPlanApplyError": "Couldn't finish adding these meals. Existing meals weren't replaced; check your calendar before trying again."
   },
   "library": {

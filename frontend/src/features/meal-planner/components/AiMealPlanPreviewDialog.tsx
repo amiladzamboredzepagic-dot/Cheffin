@@ -5,7 +5,7 @@ import { ActionButton } from '../../../components/ui/actions/ActionButton'
 import { StatusAlert } from '../../../components/ui/feedback/StatusAlert'
 import { Flex } from '../../../components/ui/layout/Flex'
 import { GenericModal } from '../../../components/ui/modals/GenericModal'
-import type { PlannedMealRecipe, PlannedMeals } from '../mealPlanner.data'
+import type { Meal, PlannedMealRecipe, PlannedMeals } from '../mealPlanner.data'
 import type { AiMealPlanSuggestion } from '../hooks/useAiMealPlanMutations'
 import { AiMealPlanPreviewCalendar } from './AiMealPlanPreviewCalendar'
 
@@ -16,9 +16,13 @@ interface AiMealPlanPreviewDialogProps {
   today: Date
   plannedMeals: PlannedMeals
   applying: boolean
+  regenerating: boolean
+  regenerableSlots: Set<string>
+  regenerationError: 'failed' | 'no-alternative' | null
   applicationError: boolean
   onViewRecipe: (recipe: PlannedMealRecipe) => void
   onRemoveSuggestion: (recipeId: string, date: string, meal: string) => void
+  onRegenerate: (date: Date, meal: Meal) => void
   onClose: () => void
   onApply: () => void
 }
@@ -30,9 +34,13 @@ export function AiMealPlanPreviewDialog({
   today,
   plannedMeals,
   applying,
+  regenerating,
+  regenerableSlots,
+  regenerationError,
   applicationError,
   onViewRecipe,
   onRemoveSuggestion,
+  onRegenerate,
   onClose,
   onApply,
 }: AiMealPlanPreviewDialogProps) {
@@ -64,6 +72,17 @@ export function AiMealPlanPreviewDialog({
               {t('mealPlanner.aiPlanApplyError')}
             </StatusAlert>
           )}
+          {regenerationError && (
+            <StatusAlert
+              severity={regenerationError === 'failed' ? 'error' : 'info'}
+            >
+              {t(
+                regenerationError === 'failed'
+                  ? 'mealPlanner.aiPlanRegenerateError'
+                  : 'mealPlanner.aiPlanNoAlternative',
+              )}
+            </StatusAlert>
+          )}
           <Flex
             justify="space-between"
             sx={{
@@ -88,8 +107,11 @@ export function AiMealPlanPreviewDialog({
               plannedMeals={plannedMeals}
               suggestions={suggestions}
               applying={applying}
+              regenerating={regenerating}
+              regenerableSlots={regenerableSlots}
               onViewRecipe={onViewRecipe}
               onRemoveSuggestion={onRemoveSuggestion}
+              onRegenerate={onRegenerate}
             />
           )}
           {suggestionCount === 0 && (
@@ -104,7 +126,7 @@ export function AiMealPlanPreviewDialog({
           <ActionButton
             kind="secondary"
             text={t('mealPlanner.aiPlanCancel')}
-            disabled={applying}
+            disabled={applying || regenerating}
             onClick={onClose}
           />
           <ActionButton
@@ -113,7 +135,7 @@ export function AiMealPlanPreviewDialog({
                 ? t('mealPlanner.applyingMealPlan')
                 : t('mealPlanner.aiPlanApply')
             }
-            disabled={applying || !suggestionCount}
+            disabled={applying || regenerating || !suggestionCount}
             onClick={onApply}
           />
         </Flex>

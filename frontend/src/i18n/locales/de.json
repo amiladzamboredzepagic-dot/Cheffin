@@ -46,7 +46,12 @@
     "applyingMealPlan": "Mahlzeiten werden hinzugefügt...",
     "aiPlanCancel": "Plan verwerfen",
     "aiPlanRemoveSuggestion": "{{title}} aus diesem Vorschlag entfernen",
-    "aiPlanNoSuggestions": "Es sind keine Vorschläge mehr vorhanden. Du kannst keine Mahlzeiten hinzufügen oder den Plan verwerfen.",
+    "aiPlanNoSuggestions": "Es sind keine Vorschläge mehr vorhanden. Erstelle einen neuen Vorschlag oder verwirf den Plan.",
+    "aiPlanRegenerate": "Anderen Vorschlag erstellen",
+    "aiPlanRegenerateFor": "Anderen Vorschlag für {{meal}} am {{date}} erstellen",
+    "aiPlanRegenerating": "Wird erstellt...",
+    "aiPlanRegenerateError": "Ein neuer Vorschlag konnte nicht erstellt werden. Bitte versuche es erneut.",
+    "aiPlanNoAlternative": "Es gibt kein anderes gespeichertes oder eigenes Rezept für diese Mahlzeit.",
     "aiPlanApplyError": "Diese Mahlzeiten konnten nicht vollständig hinzugefügt werden. Bestehende Mahlzeiten wurden nicht ersetzt. Prüfe deinen Kalender, bevor du es erneut versuchst."
   },
   "library": {

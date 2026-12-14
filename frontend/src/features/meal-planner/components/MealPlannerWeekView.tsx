@@ -25,6 +25,9 @@ interface MealPlannerWeekViewProps {
   removingMeal: boolean
   previewMode?: boolean
   suggestedSlots?: Set<string>
+  regenerableSlots?: Set<string>
+  onRegenerate?: (date: Date, meal: Meal) => void
+  regenerating?: boolean
 }
 
 export function MealPlannerWeekView({
@@ -37,6 +40,9 @@ export function MealPlannerWeekView({
   removingMeal,
   previewMode = false,
   suggestedSlots,
+  regenerableSlots,
+  onRegenerate,
+  regenerating,
 }: MealPlannerWeekViewProps) {
   const { t, i18n } = useTranslation()
   const weekday = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
@@ -87,6 +93,11 @@ export function MealPlannerWeekView({
                   removing={removingMeal}
                   previewMode={previewMode}
                   suggested={suggestedSlots?.has(`${dateKey(date)}:${meal}`)}
+                  canRegenerate={regenerableSlots?.has(
+                    `${dateKey(date)}:${meal}`,
+                  )}
+                  onRegenerate={onRegenerate}
+                  regenerating={regenerating}
                 />
               ))}
             </DayMeals>

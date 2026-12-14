@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { CalendarScroll } from '../MealPlannerPage.styles'
 import { dateKey } from '../calendarDates'
-import type { PlannedMealRecipe, PlannedMeals } from '../mealPlanner.data'
+import type { Meal, PlannedMealRecipe, PlannedMeals } from '../mealPlanner.data'
 import type { AiMealPlanSuggestion } from '../hooks/useAiMealPlanMutations'
 import { MealPlannerWeekView } from './MealPlannerWeekView'
 
@@ -11,8 +11,11 @@ interface AiMealPlanPreviewCalendarProps {
   plannedMeals: PlannedMeals
   suggestions: AiMealPlanSuggestion[]
   applying: boolean
+  regenerating: boolean
+  regenerableSlots: Set<string>
   onViewRecipe: (recipe: PlannedMealRecipe) => void
   onRemoveSuggestion: (recipeId: string, date: string, meal: string) => void
+  onRegenerate: (date: Date, meal: Meal) => void
 }
 
 export function AiMealPlanPreviewCalendar({
@@ -21,8 +24,11 @@ export function AiMealPlanPreviewCalendar({
   plannedMeals,
   suggestions,
   applying,
+  regenerating,
+  regenerableSlots,
   onViewRecipe,
   onRemoveSuggestion,
+  onRegenerate,
 }: AiMealPlanPreviewCalendarProps) {
   const { t } = useTranslation()
   const previewMeals: PlannedMeals = { ...plannedMeals }
@@ -59,9 +65,12 @@ export function AiMealPlanPreviewCalendar({
         onRemoveMeal={(date, meal, recipe) =>
           onRemoveSuggestion(recipe.id, dateKey(date), meal)
         }
-        removingMeal={applying}
+        removingMeal={applying || regenerating}
         previewMode
         suggestedSlots={suggestedSlots}
+        regenerableSlots={regenerableSlots}
+        onRegenerate={onRegenerate}
+        regenerating={applying || regenerating}
       />
     </CalendarScroll>
   )
