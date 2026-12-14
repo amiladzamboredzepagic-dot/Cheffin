@@ -46,7 +46,7 @@ export function RemovePlannedMealButton({
         pointerEvents: 'none',
         transition: 'opacity 120ms ease-in-out',
         '&:hover': {
-          backgroundColor: theme.palette.error.light,
+          backgroundColor: theme.palette.error.main,
           color: theme.palette.error.contrastText,
         },
         '&:focus-visible': {
