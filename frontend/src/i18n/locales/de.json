@@ -14,6 +14,11 @@
     "emptyMeal": "Keine Mahlzeit geplant",
     "addMeal": "Mahlzeit hinzufügen",
     "viewRecipe": "{{title}} ansehen",
+    "removeMeal": "{{title}} aus dem Essensplan entfernen",
+    "removeMealTitle": "Rezept aus dem Essensplan entfernen?",
+    "removeMealPrompt": "„{{title}}“ aus {{meal}} am {{date}} entfernen? Das Rezept bleibt in deiner Bibliothek.",
+    "removeMealAction": "Aus dem Plan entfernen",
+    "removingMeal": "Wird entfernt...",
     "addMealFor": "{{meal}} am {{date}} hinzufügen",
     "chooseRecipe": "Rezept auswählen",
     "addRecipeFor": "Wähle ein Rezept für {{meal}} am {{date}}.",
@@ -26,6 +31,7 @@
     "noRecipeMatches": "Keine Rezepte entsprechen deiner Suche.",
     "noRecipesInCollection": "Diese Sammlung enthält noch keine Rezepte.",
     "addMealError": "Dieses Rezept konnte nicht zum Essensplan hinzugefügt werden. Bitte versuche es erneut.",
+    "removeMealError": "Dieses Rezept konnte nicht aus dem Essensplan entfernt werden. Bitte versuche es erneut.",
     "mealPlanLoadError": "Dein Essensplan konnte nicht geladen werden. Bitte versuche es erneut."
   },
   "library": {

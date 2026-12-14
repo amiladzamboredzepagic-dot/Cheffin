@@ -20,6 +20,8 @@ interface MealPlannerCalendarProps {
   mealPlanError: boolean
   onAddMeal: (date: Date, meal: Meal) => void
   onViewRecipe: (recipe: PlannedMealRecipe) => void
+  onRemoveMeal: (date: Date, meal: Meal, recipe: PlannedMealRecipe) => void
+  removingMeal: boolean
   onSelectDate: (date: Date) => void
 }
 
@@ -33,6 +35,8 @@ export function MealPlannerCalendar({
   mealPlanError,
   onAddMeal,
   onViewRecipe,
+  onRemoveMeal,
+  removingMeal,
   onSelectDate,
 }: MealPlannerCalendarProps) {
   const { t } = useTranslation()
@@ -54,6 +58,8 @@ export function MealPlannerCalendar({
             plannedMeals={plannedMeals}
             onAddMeal={onAddMeal}
             onViewRecipe={onViewRecipe}
+            onRemoveMeal={onRemoveMeal}
+            removingMeal={removingMeal}
           />
         ) : (
           <MealPlannerMonthView

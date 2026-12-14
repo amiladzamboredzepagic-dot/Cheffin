@@ -21,6 +21,8 @@ interface MealPlannerWeekViewProps {
   plannedMeals: PlannedMeals
   onAddMeal: (date: Date, meal: Meal) => void
   onViewRecipe: (recipe: PlannedMealRecipe) => void
+  onRemoveMeal: (date: Date, meal: Meal, recipe: PlannedMealRecipe) => void
+  removingMeal: boolean
 }
 
 export function MealPlannerWeekView({
@@ -29,6 +31,8 @@ export function MealPlannerWeekView({
   plannedMeals,
   onAddMeal,
   onViewRecipe,
+  onRemoveMeal,
+  removingMeal,
 }: MealPlannerWeekViewProps) {
   const { t, i18n } = useTranslation()
   const weekday = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
@@ -75,6 +79,8 @@ export function MealPlannerWeekView({
                   recipe={dayMeals[meal]}
                   onAddMeal={onAddMeal}
                   onViewRecipe={onViewRecipe}
+                  onRemoveMeal={onRemoveMeal}
+                  removing={removingMeal}
                 />
               ))}
             </DayMeals>

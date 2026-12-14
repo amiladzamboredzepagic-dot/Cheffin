@@ -14,6 +14,11 @@
     "emptyMeal": "Nema planiranog obroka",
     "addMeal": "Dodajte obrok",
     "viewRecipe": "Pogledajte {{title}}",
+    "removeMeal": "Uklonite {{title}} iz plana obroka",
+    "removeMealTitle": "Ukloniti recept iz plana obroka?",
+    "removeMealPrompt": "Ukloniti „{{title}}“ iz obroka {{meal}} za {{date}}? Recept će ostati u vašoj biblioteci.",
+    "removeMealAction": "Ukloni iz plana",
+    "removingMeal": "Uklanjanje...",
     "addMealFor": "Dodajte {{meal}} za {{date}}",
     "chooseRecipe": "Odaberite recept",
     "addRecipeFor": "Odaberite recept za {{meal}} za {{date}}.",
@@ -26,6 +31,7 @@
     "noRecipeMatches": "Nema recepata koji odgovaraju pretrazi.",
     "noRecipesInCollection": "Ova kolekcija još nema recepata.",
     "addMealError": "Recept nije moguće dodati u plan obroka. Pokušajte ponovo.",
+    "removeMealError": "Recept nije moguće ukloniti iz plana obroka. Pokušajte ponovo.",
     "mealPlanLoadError": "Plan obroka nije moguće učitati. Pokušajte ponovo."
   },
   "library": {

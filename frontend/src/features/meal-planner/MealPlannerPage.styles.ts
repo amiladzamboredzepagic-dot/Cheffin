@@ -233,6 +233,21 @@ export const PlannedMealButton = styled('button')(({ theme }) => ({
   },
 }))
 
+export const PlannedMealActions = styled('div')({
+  position: 'relative',
+  minWidth: 0,
+  '&:hover .MuiButton-root, &:focus-within .MuiButton-root': {
+    opacity: 1,
+    pointerEvents: 'auto',
+  },
+  '@media (hover: none)': {
+    '& .MuiButton-root': {
+      opacity: 1,
+      pointerEvents: 'auto',
+    },
+  },
+})
+
 export const PlannedMealName = styled('span')(({ theme }) => ({
   display: 'block',
   marginTop: 8,

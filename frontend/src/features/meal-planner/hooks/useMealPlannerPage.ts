@@ -8,10 +8,12 @@ import {
   weekDates,
 } from '../calendarDates'
 import { useAddMealToPlanMutation } from './useAddMealToPlanMutation'
+import { useRemoveMealFromPlanMutation } from './useRemoveMealFromPlanMutation'
 import { useMyMealPlanQuery } from './useMyMealPlanQuery'
 import type {
   Meal,
   MealPlannerRecipe,
+  PlannedMealRecipe,
   PlannedMeals,
   PlannerView,
 } from '../mealPlanner.data'
@@ -21,12 +23,22 @@ interface MealTarget {
   meal: Meal
 }
 
+interface MealRemovalTarget {
+  date: Date
+  meal: Meal
+  recipe: PlannedMealRecipe
+}
+
 export function useMealPlannerPage() {
   const [selectedDate, setSelectedDate] = useState(() => startOfDay(new Date()))
   const [view, setView] = useState<PlannerView>('week')
   const [today, setToday] = useState(() => startOfDay(new Date()))
   const [mealTarget, setMealTarget] = useState<MealTarget | null>(null)
+  const [mealToRemove, setMealToRemove] = useState<MealRemovalTarget | null>(
+    null,
+  )
   const [addMealError, setAddMealError] = useState(false)
+  const [removeMealError, setRemoveMealError] = useState(false)
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -46,6 +58,8 @@ export function useMealPlannerPage() {
   const { plannedMeals: planEntries, error: mealPlanError } =
     useMyMealPlanQuery(startDate, endDate)
   const { addMealToPlan } = useAddMealToPlanMutation()
+  const { removeMealFromPlan, loading: removingMeal } =
+    useRemoveMealFromPlanMutation()
   const plannedMeals: PlannedMeals = {}
 
   for (const entry of planEntries) {
@@ -76,6 +90,33 @@ export function useMealPlannerPage() {
     }
   }
 
+  function requestMealRemoval(
+    date: Date,
+    meal: Meal,
+    recipe: PlannedMealRecipe,
+  ) {
+    setRemoveMealError(false)
+    setMealToRemove({ date, meal, recipe })
+  }
+
+  function closeMealRemoval() {
+    if (removingMeal) return
+    setMealToRemove(null)
+    setRemoveMealError(false)
+  }
+
+  async function confirmMealRemoval() {
+    if (!mealToRemove) return
+    setRemoveMealError(false)
+    try {
+      await removeMealFromPlan(dateKey(mealToRemove.date), mealToRemove.meal)
+      setMealToRemove(null)
+    } catch (error) {
+      console.error('Failed to remove meal from plan:', error)
+      setRemoveMealError(true)
+    }
+  }
+
   function openMealPicker(date: Date, meal: Meal) {
     setAddMealError(false)
     setMealTarget({ date, meal })
@@ -100,7 +141,10 @@ export function useMealPlannerPage() {
     plannedMeals,
     mealPlanError,
     mealTarget,
+    mealToRemove,
     addMealError,
+    removeMealError,
+    removingMeal,
     movePeriod,
     goToToday: () => setSelectedDate(startOfDay(new Date())),
     changeView: setView,
@@ -108,5 +152,8 @@ export function useMealPlannerPage() {
     closeMealPicker,
     selectCalendarDate,
     selectRecipe,
+    requestMealRemoval,
+    closeMealRemoval,
+    confirmMealRemoval,
   }
 }

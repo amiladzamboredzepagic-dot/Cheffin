@@ -4,6 +4,7 @@ import { PageContainer } from '../../components/ui/layout/PageContainer'
 import { SectionIntroduction } from '../../components/ui/layout/SectionIntroduction'
 import { MealPlannerCalendar } from './components/MealPlannerCalendar'
 import { MealPlannerRecipeDetailsDialog } from './components/MealPlannerRecipeDetailsDialog'
+import { RemovePlannedMealDialog } from './components/RemovePlannedMealDialog'
 import { MealPlannerToolbar } from './components/MealPlannerToolbar'
 import { MealPickerDialog } from './components/MealPickerDialog'
 import type { PlannedMealRecipe } from './mealPlanner.data'
@@ -22,7 +23,10 @@ export function MealPlannerPage() {
     plannedMeals,
     mealPlanError,
     mealTarget,
+    mealToRemove,
     addMealError,
+    removeMealError,
+    removingMeal,
     movePeriod,
     goToToday,
     changeView,
@@ -30,6 +34,9 @@ export function MealPlannerPage() {
     closeMealPicker,
     selectCalendarDate,
     selectRecipe,
+    requestMealRemoval,
+    closeMealRemoval,
+    confirmMealRemoval,
   } = useMealPlannerPage()
 
   return (
@@ -62,6 +69,8 @@ export function MealPlannerPage() {
           onViewRecipe={(recipe: PlannedMealRecipe) =>
             setRecipeToView(recipe.id)
           }
+          onRemoveMeal={requestMealRemoval}
+          removingMeal={removingMeal}
           onSelectDate={selectCalendarDate}
         />
       </PlannerContent>
@@ -81,6 +90,15 @@ export function MealPlannerPage() {
           onSelect={selectRecipe}
         />
       )}
+      <RemovePlannedMealDialog
+        recipe={mealToRemove?.recipe ?? null}
+        meal={mealToRemove?.meal ?? null}
+        date={mealToRemove?.date ?? null}
+        loading={removingMeal}
+        error={removeMealError}
+        onClose={closeMealRemoval}
+        onConfirm={() => void confirmMealRemoval()}
+      />
     </PageContainer>
   )
 }
