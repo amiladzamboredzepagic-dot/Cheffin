@@ -151,17 +151,23 @@ export const DayNumber = styled('span')(({ theme }) => ({
 }))
 
 export const MealCard = styled(Flex, {
-  shouldForwardProp: (prop) => prop !== 'planned',
-})<{ planned?: boolean }>(({ theme, planned }) => ({
-  minWidth: 0,
-  minHeight: 150,
-  padding: 11,
-  border: `1px solid ${planned ? theme.palette.divider : theme.palette.background.mealSlot}`,
-  borderRadius: 9,
-  backgroundColor: planned
-    ? theme.palette.background.input
-    : theme.palette.background.mealSlot,
-}))
+  shouldForwardProp: (prop) => prop !== 'planned' && prop !== 'suggested',
+})<{ planned?: boolean; suggested?: boolean }>(
+  ({ theme, planned, suggested }) => ({
+    minWidth: 0,
+    minHeight: 150,
+    padding: 11,
+    border: suggested
+      ? `1px dashed ${theme.palette.primary.light}`
+      : `1px solid ${planned ? theme.palette.divider : theme.palette.background.mealSlot}`,
+    borderRadius: 9,
+    backgroundColor: suggested
+      ? theme.palette.background.accent
+      : planned
+        ? theme.palette.background.input
+        : theme.palette.background.mealSlot,
+  }),
+)
 
 export const MealLabel = styled(Flex)(({ theme }) => ({
   minHeight: 14,

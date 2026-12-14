@@ -23,6 +23,8 @@ interface MealPlannerWeekViewProps {
   onViewRecipe: (recipe: PlannedMealRecipe) => void
   onRemoveMeal: (date: Date, meal: Meal, recipe: PlannedMealRecipe) => void
   removingMeal: boolean
+  previewMode?: boolean
+  suggestedSlots?: Set<string>
 }
 
 export function MealPlannerWeekView({
@@ -33,6 +35,8 @@ export function MealPlannerWeekView({
   onViewRecipe,
   onRemoveMeal,
   removingMeal,
+  previewMode = false,
+  suggestedSlots,
 }: MealPlannerWeekViewProps) {
   const { t, i18n } = useTranslation()
   const weekday = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
@@ -81,6 +85,8 @@ export function MealPlannerWeekView({
                   onViewRecipe={onViewRecipe}
                   onRemoveMeal={onRemoveMeal}
                   removing={removingMeal}
+                  previewMode={previewMode}
+                  suggested={suggestedSlots?.has(`${dateKey(date)}:${meal}`)}
                 />
               ))}
             </DayMeals>

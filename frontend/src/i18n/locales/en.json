@@ -36,7 +36,18 @@
     "generatingMealPlan": "Generating plan...",
     "generateMealPlanSuccess": "Added {{count}} AI-selected meals. Existing meals were left unchanged.",
     "generateMealPlanNoMeals": "No new meals were added. This week may already be full.",
-    "generateMealPlanError": "Couldn't generate a meal plan. Check your saved recipes and try again."
+    "generateMealPlanError": "Couldn't generate a meal plan. Check your saved recipes and try again.",
+    "aiPlanPreviewTitle": "Review your AI meal plan",
+    "aiPlanPreviewDescription": "Review the suggestions and remove any meals you don't want before adding the rest to your calendar.",
+    "aiPlanPreviewEyebrow": "Your week, thoughtfully planned",
+    "aiPlanSuggestionCount": "{{count}} suggestions ready to review",
+    "aiSuggestedBadge": "AI suggestion",
+    "aiPlanApply": "Add to meal plan",
+    "applyingMealPlan": "Adding meals...",
+    "aiPlanCancel": "Discard plan",
+    "aiPlanRemoveSuggestion": "Remove {{title}} from this proposal",
+    "aiPlanNoSuggestions": "There are no suggestions left. Add no meals or cancel this plan.",
+    "aiPlanApplyError": "Couldn't finish adding these meals. Existing meals weren't replaced; check your calendar before trying again."
   },
   "library": {
     "eyebrow": "Your own little cookbook",

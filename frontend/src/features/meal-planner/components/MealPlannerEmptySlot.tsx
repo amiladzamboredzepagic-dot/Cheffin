@@ -7,12 +7,14 @@ interface MealPlannerEmptySlotProps {
   date: Date
   meal: Meal
   onAddMeal: (date: Date, meal: Meal) => void
+  readOnly?: boolean
 }
 
 export function MealPlannerEmptySlot({
   date,
   meal,
   onAddMeal,
+  readOnly = false,
 }: MealPlannerEmptySlotProps) {
   const { t, i18n } = useTranslation()
   const mealLabel = t(`weeklyPlan.meals.${meal}`)
@@ -22,17 +24,21 @@ export function MealPlannerEmptySlot({
 
   return (
     <EmptyMeal direction="column" align="center" justify="center" gap={0.75}>
-      <AddMealButton
-        type="button"
-        aria-label={t('mealPlanner.addMealFor', {
-          meal: mealLabel,
-          date: dateLabel,
-        })}
-        onClick={() => onAddMeal(date, meal)}
-      >
-        <Plus size={18} aria-hidden="true" />
-        {t('mealPlanner.addMeal')}
-      </AddMealButton>
+      {readOnly ? (
+        <span>{t('mealPlanner.emptyMeal')}</span>
+      ) : (
+        <AddMealButton
+          type="button"
+          aria-label={t('mealPlanner.addMealFor', {
+            meal: mealLabel,
+            date: dateLabel,
+          })}
+          onClick={() => onAddMeal(date, meal)}
+        >
+          <Plus size={18} aria-hidden="true" />
+          {t('mealPlanner.addMeal')}
+        </AddMealButton>
+      )}
     </EmptyMeal>
   )
 }

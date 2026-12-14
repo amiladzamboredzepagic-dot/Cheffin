@@ -36,7 +36,18 @@
     "generatingMealPlan": "Pravljenje plana...",
     "generateMealPlanSuccess": "Dodano je {{count}} AI odabranih obroka. Postojeći obroci su ostali nepromijenjeni.",
     "generateMealPlanNoMeals": "Nijedan novi obrok nije dodan. Sedmica je možda već isplanirana.",
-    "generateMealPlanError": "Plan obroka nije moguće napraviti. Provjerite sačuvane recepte i pokušajte ponovo."
+    "generateMealPlanError": "Plan obroka nije moguće napraviti. Provjerite sačuvane recepte i pokušajte ponovo.",
+    "aiPlanPreviewTitle": "Pregled AI plana obroka",
+    "aiPlanPreviewDescription": "Pregledajte prijedloge i uklonite obroke koje ne želite prije dodavanja ostalih u kalendar.",
+    "aiPlanPreviewEyebrow": "Pažljivo isplanirana sedmica",
+    "aiPlanSuggestionCount": "{{count}} prijedloga za pregled",
+    "aiSuggestedBadge": "AI prijedlog",
+    "aiPlanApply": "Dodaj u plan obroka",
+    "applyingMealPlan": "Dodavanje obroka...",
+    "aiPlanCancel": "Odbaci plan",
+    "aiPlanRemoveSuggestion": "Ukloni {{title}} iz prijedloga",
+    "aiPlanNoSuggestions": "Nema više prijedloga. Možete dodati nijedan obrok ili otkazati plan.",
+    "aiPlanApplyError": "Obroke nije moguće dodati u potpunosti. Postojeći obroci nisu zamijenjeni. Provjerite kalendar prije ponovnog pokušaja."
   },
   "library": {
     "eyebrow": "Tvoja mala kuharica",

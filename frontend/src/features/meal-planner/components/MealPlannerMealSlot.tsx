@@ -1,3 +1,4 @@
+import { Chip } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import type { Meal, PlannedMealRecipe } from '../mealPlanner.data'
 import {
@@ -17,6 +18,8 @@ interface MealPlannerMealSlotProps {
   onViewRecipe: (recipe: PlannedMealRecipe) => void
   onRemoveMeal: (date: Date, meal: Meal, recipe: PlannedMealRecipe) => void
   removing: boolean
+  previewMode?: boolean
+  suggested?: boolean
 }
 
 export function MealPlannerMealSlot({
@@ -27,6 +30,8 @@ export function MealPlannerMealSlot({
   onViewRecipe,
   onRemoveMeal,
   removing,
+  previewMode = false,
+  suggested = false,
 }: MealPlannerMealSlotProps) {
   const { t } = useTranslation()
 
@@ -36,23 +41,45 @@ export function MealPlannerMealSlot({
       align="stretch"
       gap={0}
       planned={Boolean(recipe)}
+      suggested={suggested}
     >
-      <MealLabel justify="space-between" gap={0}>
+      <MealLabel justify="space-between" gap={0.5}>
         {t(`weeklyPlan.meals.${meal}`)}
+        {suggested && (
+          <Chip
+            size="small"
+            label={t('mealPlanner.aiSuggestedBadge')}
+            sx={{
+              height: 18,
+              color: 'primary.dark',
+              backgroundColor: 'background.planner',
+              fontSize: 9,
+              fontWeight: 600,
+              '& .MuiChip-label': { px: 0.75 },
+            }}
+          />
+        )}
       </MealLabel>
       {recipe ? (
         <PlannedMealActions>
           <PlannedMealSummary recipe={recipe} onClick={onViewRecipe} />
-          <RemovePlannedMealButton
-            date={date}
-            meal={meal}
-            recipe={recipe}
-            disabled={removing}
-            onRemove={onRemoveMeal}
-          />
+          {(!previewMode || suggested) && (
+            <RemovePlannedMealButton
+              date={date}
+              meal={meal}
+              recipe={recipe}
+              disabled={removing}
+              onRemove={onRemoveMeal}
+            />
+          )}
         </PlannedMealActions>
       ) : (
-        <MealPlannerEmptySlot date={date} meal={meal} onAddMeal={onAddMeal} />
+        <MealPlannerEmptySlot
+          date={date}
+          meal={meal}
+          onAddMeal={onAddMeal}
+          readOnly={previewMode}
+        />
       )}
     </MealCard>
   )

@@ -100,8 +100,9 @@ require a bearer access token, as provided by the existing sign-in flow.
 
 The meal planner supports week and month navigation, adding and removing
 recipes, and generating a weekly plan with AI from recipes you own or have
-saved. AI generation only fills empty meal slots and requires `OPENAI_API_KEY`
-to be configured on the backend.
+saved. AI suggestions are reviewed before they are added; you can remove
+suggestions or discard the preview. AI generation only fills empty meal slots
+and requires `OPENAI_API_KEY` to be configured on the backend.
 
 Published recipe details show the creator's name and profile photo. Profile
 photos are saved to the account when the profile is saved; JPEG and PNG images

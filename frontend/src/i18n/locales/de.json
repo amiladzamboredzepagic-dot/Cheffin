@@ -36,7 +36,18 @@
     "generatingMealPlan": "Plan wird erstellt...",
     "generateMealPlanSuccess": "{{count}} KI-ausgewählte Mahlzeiten hinzugefügt. Bestehende Mahlzeiten wurden beibehalten.",
     "generateMealPlanNoMeals": "Es wurden keine neuen Mahlzeiten hinzugefügt. Diese Woche ist möglicherweise bereits vollständig geplant.",
-    "generateMealPlanError": "Der Essensplan konnte nicht erstellt werden. Prüfe deine gespeicherten Rezepte und versuche es erneut."
+    "generateMealPlanError": "Der Essensplan konnte nicht erstellt werden. Prüfe deine gespeicherten Rezepte und versuche es erneut.",
+    "aiPlanPreviewTitle": "KI-Essensplan prüfen",
+    "aiPlanPreviewDescription": "Prüfe die Vorschläge und entferne unerwünschte Mahlzeiten, bevor du den Rest zum Kalender hinzufügst.",
+    "aiPlanPreviewEyebrow": "Deine Woche, sorgfältig geplant",
+    "aiPlanSuggestionCount": "{{count}} Vorschläge zur Überprüfung",
+    "aiSuggestedBadge": "KI-Vorschlag",
+    "aiPlanApply": "Zum Essensplan hinzufügen",
+    "applyingMealPlan": "Mahlzeiten werden hinzugefügt...",
+    "aiPlanCancel": "Plan verwerfen",
+    "aiPlanRemoveSuggestion": "{{title}} aus diesem Vorschlag entfernen",
+    "aiPlanNoSuggestions": "Es sind keine Vorschläge mehr vorhanden. Du kannst keine Mahlzeiten hinzufügen oder den Plan verwerfen.",
+    "aiPlanApplyError": "Diese Mahlzeiten konnten nicht vollständig hinzugefügt werden. Bestehende Mahlzeiten wurden nicht ersetzt. Prüfe deinen Kalender, bevor du es erneut versuchst."
   },
   "library": {
     "eyebrow": "Dein eigenes kleines Kochbuch",

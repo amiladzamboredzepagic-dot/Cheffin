@@ -58,7 +58,12 @@ export function MealPlannerPage() {
           onToday={goToToday}
           onViewChange={changeView}
         />
-        <AiMealPlanGenerator week={week} />
+        <AiMealPlanGenerator
+          week={week}
+          today={today}
+          plannedMeals={plannedMeals}
+          onViewRecipe={(recipe) => setRecipeToView(recipe.id)}
+        />
         <MealPlannerCalendar
           view={view}
           days={days}

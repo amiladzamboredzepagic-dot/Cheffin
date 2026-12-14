@@ -175,6 +175,40 @@ test('calendar renders active navigation and no shopping list', async () => {
     assert.doesNotMatch(weekMarkup + monthMarkup, /quinoa|salmon|pesto|toast/i)
     assert.doesNotMatch(weekMarkup + monthMarkup, /<img /)
 
+    const previewMarkup = renderToStaticMarkup(
+      createElement(MealPlannerWeekView, {
+        days: week,
+        today: selectedDate,
+        plannedMeals: {
+          '2026-11-04': {
+            breakfast: plannedMeals['2026-11-04'].breakfast,
+            lunch: {
+              ...plannedMeals['2026-11-04'].breakfast,
+              id: 'ai-recipe',
+              title: 'AI suggested lunch',
+            },
+          },
+        },
+        onAddMeal: () => {},
+        onViewRecipe: () => {},
+        onRemoveMeal: () => {},
+        removingMeal: false,
+        previewMode: true,
+        suggestedSlots: new Set(['2026-11-04:lunch']),
+      }),
+    )
+    assert.match(previewMarkup, /AI suggestion/)
+    assert.match(previewMarkup, /AI suggested lunch/)
+    assert.match(
+      previewMarkup,
+      /aria-label="Remove AI suggested lunch from the meal plan"/,
+    )
+    assert.doesNotMatch(
+      previewMarkup,
+      /aria-label="Remove Family soup from the meal plan"/,
+    )
+    assert.doesNotMatch(previewMarkup, /Add meal/)
+
     const { AuthContext } = await server.ssrLoadModule(
       '/src/context/auth-context.ts',
     )
