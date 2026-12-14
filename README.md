@@ -92,7 +92,8 @@ Users can create collections, list their own collections, and assign a recipe
 only to one of their own collections. Collection names are unique per user,
 case-insensitively.
 
-The manual recipe form offers Save and Publish actions. My recipes includes
+The manual recipe form requires a meal type and offers Save and Publish actions.
+Imported recipes include a suggested meal type for review. My recipes includes
 status filters and an action to publish drafts. Discovery shows published
 recipes alongside samples; published recipes do not yet have dietary, cuisine,
 difficulty, or rating data, and bookmarks there are temporary. Mutations

@@ -430,6 +430,7 @@
     "servingsLabel": "Servings",
     "positiveNumbersHint": "Use numbers greater than 0.",
     "mealTypeLabel": "Meal type",
+    "mealTypeRequiredHint": "Choose a meal type (required).",
     "mealTypes": {
       "breakfast": "Breakfast",
       "lunch": "Lunch",

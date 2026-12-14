@@ -1,11 +1,8 @@
-import { memo } from 'react'
+import { memo, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check } from 'lucide-react'
 import { FormTextField } from '../../../../../components/ui/forms/FormTextField'
-import {
-  RECIPE_MEAL_TYPES,
-  type RecipeMealType,
-} from '../../../recipeMetadata'
+import { RECIPE_MEAL_TYPES, type RecipeMealType } from '../../../recipeMetadata'
 import {
   ManualDetailsGrid,
   ManualFieldLabel,
@@ -19,7 +16,7 @@ import {
 interface RecipeDetailsSectionProps {
   prepTime: string
   servings: string
-  mealType: RecipeMealType
+  mealType: RecipeMealType | null
   onPrepTimeChange: (value: string) => void
   onServingsChange: (value: string) => void
   onMealTypeChange: (value: RecipeMealType) => void
@@ -34,6 +31,8 @@ function RecipeDetailsSectionView({
   onMealTypeChange,
 }: RecipeDetailsSectionProps) {
   const { t } = useTranslation()
+  const mealTypeLabelId = useId()
+  const mealTypeHintId = useId()
 
   return (
     <ManualRecipePanel direction="column" align="stretch" gap={1.75}>
@@ -63,9 +62,15 @@ function RecipeDetailsSectionView({
       <ManualSectionHint>
         {t('recipeCreate.positiveNumbersHint')}
       </ManualSectionHint>
-      <ManualFieldLabel>{t('recipeCreate.mealTypeLabel')}</ManualFieldLabel>
+      <ManualFieldLabel id={mealTypeLabelId}>
+        {t('recipeCreate.mealTypeLabel')} *
+      </ManualFieldLabel>
 
-      <ManualMealTypes>
+      <ManualMealTypes
+        role="group"
+        aria-labelledby={mealTypeLabelId}
+        aria-describedby={mealTypeHintId}
+      >
         {RECIPE_MEAL_TYPES.map((type) => (
           <ManualMealTypeButton
             key={type}
@@ -79,6 +84,9 @@ function RecipeDetailsSectionView({
           </ManualMealTypeButton>
         ))}
       </ManualMealTypes>
+      <ManualSectionHint id={mealTypeHintId}>
+        {t('recipeCreate.mealTypeRequiredHint')}
+      </ManualSectionHint>
     </ManualRecipePanel>
   )
 }

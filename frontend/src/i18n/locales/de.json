@@ -430,6 +430,7 @@
     "servingsLabel": "Portionen",
     "positiveNumbersHint": "Verwende Zahlen größer als 0.",
     "mealTypeLabel": "Mahlzeit",
+    "mealTypeRequiredHint": "Wähle eine Mahlzeit (erforderlich).",
     "mealTypes": {
       "breakfast": "Frühstück",
       "lunch": "Mittagessen",

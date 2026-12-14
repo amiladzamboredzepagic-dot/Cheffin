@@ -433,6 +433,7 @@
     "servingsLabel": "Porcije",
     "positiveNumbersHint": "Unesite broj veći od 0.",
     "mealTypeLabel": "Vrsta obroka",
+    "mealTypeRequiredHint": "Odaberite vrstu obroka (obavezno).",
     "mealTypes": {
       "breakfast": "Doručak",
       "lunch": "Ručak",

@@ -18,11 +18,11 @@ import { RecipeBasicsSection } from './manual/RecipeBasicsSection'
 import { RecipeDetailsSection } from './manual/RecipeDetailsSection'
 import { RecipePreferencesSection } from './manual/RecipePreferencesSection'
 import { useRecipeMetadataQuery } from '../../hooks/useRecipeMetadataQuery'
-import { RECIPE_MEAL_TYPES } from '../../recipeMetadata'
 import type { RecipeDifficulty, RecipeMealType } from '../../recipeMetadata'
 import { useCreateRecipeMutation } from '../hooks/useCreateRecipeMutation'
 import { useUpdateRecipeMutation } from '../hooks/useUpdateRecipeMutation'
 import { encodePhoto } from '../utils/encodePhoto'
+import { isManualRecipeComplete } from './manual/recipeDraft'
 
 interface WriteYourOwnRecipeProps {
   selectedCollectionId: string
@@ -47,8 +47,6 @@ export interface RecipeToEdit {
   photoContentType: string | null
   photoBase64: string | null
 }
-
-const DEFAULT_MEAL_TYPE: RecipeMealType = 'lunch'
 
 const RECIPE_ACTION = {
   SAVE: 'save',
@@ -98,8 +96,8 @@ export function WriteYourOwnRecipe({
   const [servings, setServings] = useState<string>(
     initialRecipe ? String(initialRecipe.servings) : '',
   )
-  const [mealType, setMealType] = useState<RecipeMealType>(
-    initialRecipe?.mealType ?? DEFAULT_MEAL_TYPE,
+  const [mealType, setMealType] = useState<RecipeMealType | null>(
+    initialRecipe?.mealType ?? null,
   )
   const [dietaryPreferences, setDietaryPreferences] = useState<string[]>(
     initialRecipe?.dietaryPreferences ?? [],
@@ -116,16 +114,13 @@ export function WriteYourOwnRecipe({
   const [feedback, setFeedback] = useState<RecipeFeedback | null>(null)
   const [submitting, setSubmitting] = useState<RecipeAction | null>(null)
 
-  const isPositiveInteger = (value: string) => {
-    const number = Number(value)
-    return value.trim() !== '' && Number.isSafeInteger(number) && number > 0
-  }
-  const canSubmitRecipe =
-    title.trim() !== '' &&
-    ingredients.some((ingredient) => ingredient.trim() !== '') &&
-    isPositiveInteger(prepTime) &&
-    isPositiveInteger(servings) &&
-    RECIPE_MEAL_TYPES.includes(mealType)
+  const canSubmitRecipe = isManualRecipeComplete({
+    title,
+    ingredients,
+    prepTimeMinutes: prepTime,
+    servings,
+    mealType,
+  })
 
   const resetForm = () => {
     setTitle('')
@@ -134,7 +129,7 @@ export function WriteYourOwnRecipe({
     setSteps([''])
     setPrepTime('')
     setServings('')
-    setMealType(DEFAULT_MEAL_TYPE)
+    setMealType(null)
     setDietaryPreferences([])
     setCuisine(null)
     setDifficulty(null)
@@ -145,7 +140,7 @@ export function WriteYourOwnRecipe({
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!canSubmitRecipe || croppingPhoto) return
+    if (!canSubmitRecipe || mealType === null || croppingPhoto) return
 
     const publish =
       event.nativeEvent.submitter instanceof HTMLButtonElement &&
