@@ -8,6 +8,7 @@ import { SavePublicRecipeDialog } from '../../discovery/components/SavePublicRec
 import { RecipeDetailsOverview } from './components/RecipeDetailsOverview'
 import { RecipeIngredients } from './components/RecipeIngredients'
 import { RecipeInstructions } from './components/RecipeInstructions'
+import { RecipeNutritionFacts } from './components/RecipeNutritionFacts'
 import { RECIPE_DETAILS_SOURCE } from './recipeDetails.constants'
 import type { RecipeDetailsData } from './recipeDetails.types'
 import { shareRecipe } from './shareRecipe.utils'
@@ -97,6 +98,7 @@ export function RecipeDetailsContent({
           if (saveSource) handleSaveChange(saveSource)
         }}
       />
+      <RecipeNutritionFacts nutrition={recipe.nutrition} />
       <Box
         sx={{
           display: 'grid',
@@ -159,10 +161,7 @@ export function RecipeDetailsContent({
       {details}
     </Box>
   ) : (
-    <PageContainer
-      aria-label={t('recipeDetails.pageLabel')}
-      sx={containerSx}
-    >
+    <PageContainer aria-label={t('recipeDetails.pageLabel')} sx={containerSx}>
       {details}
     </PageContainer>
   )

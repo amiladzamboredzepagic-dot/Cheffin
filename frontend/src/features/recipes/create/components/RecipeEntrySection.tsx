@@ -97,6 +97,7 @@ export function RecipeEntrySection({
         steps: draft.instructions,
         prepTimeMinutes: draft.prepTimeMinutes,
         servings: draft.servings,
+        nutrition: draft.nutrition ?? null,
         mealType: draft.mealType,
         dietaryPreferences: draft.dietaryPreferences,
         cuisine: draft.cuisine,

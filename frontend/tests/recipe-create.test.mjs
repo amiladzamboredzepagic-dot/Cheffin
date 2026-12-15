@@ -76,6 +76,10 @@ test('manual recipes require an explicit meal type', async () => {
 
     const newForm = renderForm()
     assert.match(newForm, /Choose a meal type \(required\)/)
+    assert.match(newForm, /Nutrition per serving/)
+    assert.match(newForm, /Calories \(kcal\)/)
+    assert.match(newForm, /Protein \(g\)/)
+    assert.match(newForm, /Sodium \(mg\)/)
     assert.equal((newForm.match(/aria-pressed="true"/g) ?? []).length, 0)
 
     const recipe = {
@@ -92,6 +96,15 @@ test('manual recipes require an explicit meal type', async () => {
       imageUrl: null,
       photoContentType: null,
       photoBase64: null,
+      nutrition: {
+        caloriesKcal: 430,
+        proteinG: 25.5,
+        carbohydratesG: 48,
+        fiberG: 7,
+        fatG: 12,
+        sodiumMg: 640,
+        source: 'creator_entered',
+      },
     }
     const findSaveButton = (markup) =>
       markup
@@ -104,6 +117,8 @@ test('manual recipes require an explicit meal type', async () => {
     const editForm = renderForm({ ...recipe, mealType: 'lunch' })
     assert.doesNotMatch(findSaveButton(editForm), /disabled/)
     assert.equal((editForm.match(/aria-pressed="true"/g) ?? []).length, 1)
+    assert.match(editForm, /value="430"/)
+    assert.match(editForm, /value="25\.5"/)
   } finally {
     await server.close()
   }

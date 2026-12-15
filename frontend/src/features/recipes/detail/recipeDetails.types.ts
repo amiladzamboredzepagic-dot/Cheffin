@@ -1,4 +1,5 @@
 import type { PublishedDiscoveryRecipe } from '../../discovery/discovery.data'
+import type { RecipeNutrition } from '../recipes.graphql'
 import type { RECIPE_DETAILS_SOURCE } from './recipeDetails.constants'
 
 export interface RecipeDetailIngredient {
@@ -28,12 +29,7 @@ export interface RecipeDetailsData {
   steps: RecipeDetailStep[]
   initialSavedStatus?: boolean
   initialSavedCollectionName?: string | null
-  nutrition?: {
-    calories: string
-    protein: string
-    carbs: string
-    fat: string
-  }
+  nutrition?: RecipeNutrition | null
   creatorLabel: string
   creator?: {
     id?: string

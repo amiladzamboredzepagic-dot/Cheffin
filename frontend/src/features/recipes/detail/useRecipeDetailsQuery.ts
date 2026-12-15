@@ -1,6 +1,7 @@
 import { gql, type TypedDocumentNode } from '@apollo/client'
 import { useQuery } from '@apollo/client/react'
 import type { RecipeDifficulty, RecipeMealType } from '../recipeMetadata'
+import type { RecipeNutrition } from '../recipes.graphql'
 
 export interface RecipeDetailsQueryRecipe {
   id: string
@@ -20,6 +21,7 @@ export interface RecipeDetailsQueryRecipe {
   photoBase64: string | null
   isPrivate: boolean
   isMine: boolean
+  nutrition: RecipeNutrition | null
   creator: {
     id: string
     firstName: string | null
@@ -52,6 +54,15 @@ const RECIPE_DETAILS = gql`
       photoBase64
       isPrivate
       isMine
+      nutrition {
+        caloriesKcal
+        proteinG
+        carbohydratesG
+        fiberG
+        fatG
+        sodiumMg
+        source
+      }
       creator {
         id
         firstName

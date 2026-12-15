@@ -1,24 +1,24 @@
 import { useState, type SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BookmarkPlus } from 'lucide-react'
-import { ActionButton } from '../../../../components/ui/actions/ActionButton'
-import { FeedbackSnackbar } from '../../../../components/ui/feedback/FeedbackSnackbar'
-import { Flex } from '../../../../components/ui/layout/Flex'
 import {
-  ManualRecipeColumn,
-  ManualRecipeGrid,
   ManualRecipeLayout,
   ManualSectionHint,
 } from './WriteYourOwnRecipe.styles'
-import { IngredientsSection } from './manual/IngredientsSection'
-import { MethodSection } from './manual/MethodSection'
-import { PhotoSection } from './manual/PhotoSection'
-import { RecipeCollectionSection } from './manual/RecipeCollectionSection'
-import { RecipeBasicsSection } from './manual/RecipeBasicsSection'
-import { RecipeDetailsSection } from './manual/RecipeDetailsSection'
-import { RecipePreferencesSection } from './manual/RecipePreferencesSection'
+import { RecipeSubmissionActions } from './RecipeSubmissionActions'
+import { WriteYourOwnRecipeFields } from './WriteYourOwnRecipeFields'
+import {
+  RECIPE_ACTION,
+  RECIPE_FEEDBACK,
+  type RecipeAction,
+  type RecipeFeedback,
+} from './recipeSubmission.types'
 import { useRecipeMetadataQuery } from '../../hooks/useRecipeMetadataQuery'
 import type { RecipeDifficulty, RecipeMealType } from '../../recipeMetadata'
+import {
+  EMPTY_RECIPE_NUTRITION,
+  type RecipeNutrition,
+  type RecipeNutritionInput,
+} from '../../recipes.graphql'
 import { useCreateRecipeMutation } from '../hooks/useCreateRecipeMutation'
 import { useUpdateRecipeMutation } from '../hooks/useUpdateRecipeMutation'
 import { encodePhoto } from '../utils/encodePhoto'
@@ -46,21 +46,8 @@ export interface RecipeToEdit {
   imageUrl: string | null
   photoContentType: string | null
   photoBase64: string | null
+  nutrition: RecipeNutrition | null
 }
-
-const RECIPE_ACTION = {
-  SAVE: 'save',
-  PUBLISH: 'publish',
-} as const
-
-const RECIPE_FEEDBACK = {
-  SAVED: 'saved',
-  PUBLISHED: 'published',
-  ERROR: 'error',
-} as const
-
-type RecipeAction = (typeof RECIPE_ACTION)[keyof typeof RECIPE_ACTION]
-type RecipeFeedback = (typeof RECIPE_FEEDBACK)[keyof typeof RECIPE_FEEDBACK]
 
 export function WriteYourOwnRecipe({
   selectedCollectionId,
@@ -96,6 +83,14 @@ export function WriteYourOwnRecipe({
   const [servings, setServings] = useState<string>(
     initialRecipe ? String(initialRecipe.servings) : '',
   )
+  const [nutrition, setNutrition] = useState<RecipeNutritionInput>(() => ({
+    caloriesKcal: initialRecipe?.nutrition?.caloriesKcal ?? null,
+    proteinG: initialRecipe?.nutrition?.proteinG ?? null,
+    carbohydratesG: initialRecipe?.nutrition?.carbohydratesG ?? null,
+    fiberG: initialRecipe?.nutrition?.fiberG ?? null,
+    fatG: initialRecipe?.nutrition?.fatG ?? null,
+    sodiumMg: initialRecipe?.nutrition?.sodiumMg ?? null,
+  }))
   const [mealType, setMealType] = useState<RecipeMealType | null>(
     initialRecipe?.mealType ?? null,
   )
@@ -129,6 +124,7 @@ export function WriteYourOwnRecipe({
     setSteps([''])
     setPrepTime('')
     setServings('')
+    setNutrition({ ...EMPTY_RECIPE_NUTRITION })
     setMealType(null)
     setDietaryPreferences([])
     setCuisine(null)
@@ -154,6 +150,7 @@ export function WriteYourOwnRecipe({
         steps,
         prepTimeMinutes: Number(prepTime),
         servings: Number(servings),
+        nutrition,
         mealType,
         dietaryPreferences,
         cuisine,
@@ -192,137 +189,79 @@ export function WriteYourOwnRecipe({
         gap={2.5}
         onSubmit={handleSubmit}
       >
-        <ManualRecipeGrid>
-          <ManualRecipeColumn direction="column" align="stretch" gap={2.5}>
-            <RecipeBasicsSection
-              title={title}
-              description={description}
-              onTitleChange={setTitle}
-              onDescriptionChange={setDescription}
-            />
-            <IngredientsSection
-              ingredients={ingredients}
-              setIngredients={setIngredients}
-            />
-            <MethodSection steps={steps} setSteps={setSteps} />
-          </ManualRecipeColumn>
-
-          <ManualRecipeColumn direction="column" align="stretch" gap={2.5}>
-            <PhotoSection
-              key={photoResetKey}
-              photo={photo}
-              existingPhotoUrl={
-                initialRecipe?.photoBase64 && initialRecipe.photoContentType
-                  ? `data:${initialRecipe.photoContentType};base64,${initialRecipe.photoBase64}`
-                  : (initialRecipe?.imageUrl ?? null)
-              }
-              onPhotoChange={setPhoto}
-              cropCopy={{
-                apply: t('profile.cropApply'),
-                cancel: t('common.cancel'),
-                zoom: t('profile.cropZoom'),
-                failed: t('profile.cropFailed'),
-              }}
-              cropAspect={16 / 9}
-              cropShape="rect"
-              onCroppingChange={setCroppingPhoto}
-            />
-            <RecipeDetailsSection
-              prepTime={prepTime}
-              servings={servings}
-              mealType={mealType}
-              onPrepTimeChange={setPrepTime}
-              onServingsChange={setServings}
-              onMealTypeChange={setMealType}
-            />
-            <RecipePreferencesSection
-              dietaryPreferences={dietaryPreferences}
-              supportedDietaryPreferences={supportedDietaryPreferences}
-              customDietaryPreferences={customDietaryPreferences}
-              supportedCuisines={supportedCuisines}
-              customCuisines={customCuisines}
-              supportedDifficulties={supportedDifficulties}
-              metadataLoading={metadataLoading}
-              metadataError={Boolean(metadataError)}
-              cuisine={cuisine}
-              difficulty={difficulty}
-              onDietaryPreferencesChange={setDietaryPreferences}
-              onCuisineChange={setCuisine}
-              onDifficultyChange={setDifficulty}
-            />
-            <RecipeCollectionSection
-              value={selectedCollectionId}
-              onChange={onCollectionChange}
-            />
-          </ManualRecipeColumn>
-        </ManualRecipeGrid>
+        <WriteYourOwnRecipeFields
+          photoResetKey={photoResetKey}
+          basics={{
+            title,
+            description,
+            onTitleChange: setTitle,
+            onDescriptionChange: setDescription,
+          }}
+          ingredients={{ ingredients, setIngredients }}
+          method={{ steps, setSteps }}
+          photo={{
+            photo,
+            existingPhotoUrl:
+              initialRecipe?.photoBase64 && initialRecipe.photoContentType
+                ? `data:${initialRecipe.photoContentType};base64,${initialRecipe.photoBase64}`
+                : (initialRecipe?.imageUrl ?? null),
+            onPhotoChange: setPhoto,
+            cropCopy: {
+              apply: t('profile.cropApply'),
+              cancel: t('common.cancel'),
+              zoom: t('profile.cropZoom'),
+              failed: t('profile.cropFailed'),
+            },
+            cropAspect: 16 / 9,
+            cropShape: 'rect',
+            onCroppingChange: setCroppingPhoto,
+          }}
+          details={{
+            prepTime,
+            servings,
+            mealType,
+            onPrepTimeChange: setPrepTime,
+            onServingsChange: setServings,
+            onMealTypeChange: setMealType,
+          }}
+          nutrition={{ values: nutrition, onChange: setNutrition }}
+          preferences={{
+            dietaryPreferences,
+            supportedDietaryPreferences,
+            customDietaryPreferences,
+            supportedCuisines,
+            customCuisines,
+            supportedDifficulties,
+            metadataLoading,
+            metadataError: Boolean(metadataError),
+            cuisine,
+            difficulty,
+            onDietaryPreferencesChange: setDietaryPreferences,
+            onCuisineChange: setCuisine,
+            onDifficultyChange: setDifficulty,
+          }}
+          collection={{
+            value: selectedCollectionId,
+            onChange: onCollectionChange,
+          }}
+        />
 
         {croppingPhoto && (
           <ManualSectionHint role="status">
             {t('recipeCreate.cropPending')}
           </ManualSectionHint>
         )}
-        <Flex align="stretch" wrap="wrap" gap={2}>
-          <ActionButton
-            type="submit"
-            value={RECIPE_ACTION.SAVE}
-            disabled={
-              !canSubmitRecipe ||
-              croppingPhoto ||
-              loading ||
-              updating ||
-              submitting !== null
-            }
-            text={
-              <>
-                <BookmarkPlus size={18} aria-hidden="true" />
-                {t(
-                  isEditing
-                    ? submitting === RECIPE_ACTION.SAVE
-                      ? 'recipeCreate.updating'
-                      : 'recipeCreate.updateAction'
-                    : submitting === RECIPE_ACTION.SAVE
-                      ? 'recipeCreate.saving'
-                      : 'recipeCreate.saveAction',
-                )}
-              </>
-            }
-            sx={{ gap: 1 }}
-          />
-          {!isEditing && (
-            <ActionButton
-              type="submit"
-              value={RECIPE_ACTION.PUBLISH}
-              disabled={
-                !canSubmitRecipe ||
-                croppingPhoto ||
-                loading ||
-                submitting !== null
-              }
-              text={t(
-                submitting === RECIPE_ACTION.PUBLISH
-                  ? 'recipeCreate.publishing'
-                  : 'recipeCreate.publishAction',
-              )}
-            />
-          )}
-        </Flex>
-      </ManualRecipeLayout>
-
-      {feedback && (
-        <FeedbackSnackbar
-          open
-          severity={feedback === RECIPE_FEEDBACK.ERROR ? 'error' : 'success'}
-          message={t(
-            feedback === RECIPE_FEEDBACK.PUBLISHED
-              ? 'recipeCreate.publishSuccess'
-              : feedback === RECIPE_FEEDBACK.SAVED
-                ? 'recipeCreate.saveSuccess'
-                : 'recipeCreate.saveFailed',
-          )}
-          onClose={() => setFeedback(null)}
+        <RecipeSubmissionActions
+          isEditing={isEditing}
+          canSubmitRecipe={canSubmitRecipe}
+          croppingPhoto={croppingPhoto}
+          creating={loading}
+          updating={updating}
+          submitting={submitting}
+          feedback={feedback}
+          onFeedbackClose={() => setFeedback(null)}
         />
-      )}
+      </ManualRecipeLayout>
     </>
   )
 }

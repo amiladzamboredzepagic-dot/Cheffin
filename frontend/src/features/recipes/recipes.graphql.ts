@@ -1,8 +1,27 @@
 import { gql } from '@apollo/client'
-import type {
-  RecipeDifficulty,
-  RecipeMealType,
-} from './recipeMetadata'
+import type { RecipeDifficulty, RecipeMealType } from './recipeMetadata'
+
+export interface RecipeNutritionInput {
+  caloriesKcal: number | null
+  proteinG: number | null
+  carbohydratesG: number | null
+  fiberG: number | null
+  fatG: number | null
+  sodiumMg: number | null
+}
+
+export interface RecipeNutrition extends RecipeNutritionInput {
+  source: string
+}
+
+export const EMPTY_RECIPE_NUTRITION: RecipeNutritionInput = {
+  caloriesKcal: null,
+  proteinG: null,
+  carbohydratesG: null,
+  fiberG: null,
+  fatG: null,
+  sodiumMg: null,
+}
 
 export interface RecipeDraft {
   title: string
@@ -19,6 +38,7 @@ export interface RecipeDraft {
   cuisine: string | null
   difficulty: RecipeDifficulty | null
   tags: string[]
+  nutrition?: RecipeNutritionInput | null
 }
 
 export interface SavedRecipe extends RecipeDraft {

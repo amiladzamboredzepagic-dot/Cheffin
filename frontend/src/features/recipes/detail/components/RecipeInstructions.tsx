@@ -81,11 +81,6 @@ export function RecipeInstructions({ recipe }: { recipe: RecipeDetailsData }) {
           {t('recipeDetails.instructionsUnavailable')}
         </Alert>
       )}
-      {recipe.nutrition && (
-        <Typography sx={{ mt: 2.5, color: 'text.secondary', fontSize: 10 }}>
-          {t('recipeDetails.nutritionNote')}
-        </Typography>
-      )}
       {recipe.sourceUrl && <RecipeSourceLink sourceUrl={recipe.sourceUrl} />}
     </Box>
   )

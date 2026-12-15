@@ -4,6 +4,7 @@ import type {
   RecipeDifficulty,
   RecipeMealType,
 } from '../../recipes/recipeMetadata'
+import type { RecipeNutrition } from '../../recipes/recipes.graphql'
 
 export interface MyRecipe {
   id: string
@@ -22,6 +23,7 @@ export interface MyRecipe {
   photoBase64: string | null
   isPrivate: boolean
   collectionId: string | null
+  nutrition: RecipeNutrition | null
 }
 
 const MY_RECIPES = gql`
@@ -43,6 +45,15 @@ const MY_RECIPES = gql`
       photoBase64
       isPrivate
       collectionId
+      nutrition {
+        caloriesKcal
+        proteinG
+        carbohydratesG
+        fiberG
+        fatG
+        sodiumMg
+        source
+      }
     }
   }
 ` as TypedDocumentNode<{ myRecipes: MyRecipe[] }>

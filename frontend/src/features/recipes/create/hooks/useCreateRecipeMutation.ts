@@ -1,9 +1,7 @@
 import { gql, type TypedDocumentNode } from '@apollo/client'
 import { useMutation } from '@apollo/client/react'
-import type {
-  RecipeDifficulty,
-  RecipeMealType,
-} from '../../recipeMetadata'
+import type { RecipeDifficulty, RecipeMealType } from '../../recipeMetadata'
+import type { RecipeNutritionInput } from '../../recipes.graphql'
 
 const CREATE_RECIPE = gql`
   mutation CreateRecipe($input: CreateRecipeInput!) {
@@ -29,6 +27,7 @@ export interface CreateRecipeInput {
   photoBase64: string | null
   photoContentType: string | null
   collectionId: string | null
+  nutrition: RecipeNutritionInput | null
   publish: boolean
 }
 

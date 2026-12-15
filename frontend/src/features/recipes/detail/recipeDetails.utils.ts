@@ -98,6 +98,7 @@ export function toPublishedDetails(
     initialSavedStatus,
     initialSavedCollectionName,
     saveSource: recipe,
+    nutrition: queryRecipe.nutrition,
   }
 }
 
@@ -162,5 +163,6 @@ export function toOwnedDetails(
           }
         : undefined,
     isDraft: recipe.isPrivate,
+    nutrition: recipe.nutrition,
   }
 }

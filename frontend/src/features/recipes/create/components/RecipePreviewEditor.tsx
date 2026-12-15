@@ -1,10 +1,11 @@
 import type { Dispatch, SetStateAction } from 'react'
 import type { RecipeMealType } from '../../recipeMetadata'
-import type { RecipeDraft } from '../../recipes.graphql'
+import { EMPTY_RECIPE_NUTRITION, type RecipeDraft } from '../../recipes.graphql'
 import { IngredientsSection } from './manual/IngredientsSection'
 import { MethodSection } from './manual/MethodSection'
 import { RecipeBasicsSection } from './manual/RecipeBasicsSection'
 import { RecipeDetailsSection } from './manual/RecipeDetailsSection'
+import { RecipeNutritionSection } from './manual/RecipeNutritionSection'
 import { RecipePreferencesSection } from './manual/RecipePreferencesSection'
 import {
   ManualRecipeColumn,
@@ -88,6 +89,10 @@ export function RecipePreviewEditor({
           onMealTypeChange={(mealType: RecipeMealType) =>
             updateDraft({ mealType })
           }
+        />
+        <RecipeNutritionSection
+          values={draft.nutrition ?? EMPTY_RECIPE_NUTRITION}
+          onChange={(nutrition) => updateDraft({ nutrition })}
         />
         <RecipePreferencesSection
           dietaryPreferences={draft.dietaryPreferences}
