@@ -23,6 +23,23 @@ Cuisine = Annotated[
 Difficulty = str
 
 
+class RecipeNutritionData(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    calories_kcal: float | None = Field(
+        default=None, ge=0, le=10000, allow_inf_nan=False
+    )
+    protein_g: float | None = Field(default=None, ge=0, le=1000, allow_inf_nan=False)
+    carbohydrates_g: float | None = Field(
+        default=None, ge=0, le=1000, allow_inf_nan=False
+    )
+    fiber_g: float | None = Field(default=None, ge=0, le=1000, allow_inf_nan=False)
+    fat_g: float | None = Field(default=None, ge=0, le=1000, allow_inf_nan=False)
+    sodium_mg: float | None = Field(
+        default=None, ge=0, le=100000, allow_inf_nan=False
+    )
+
+
 class RecipeCreateData(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -33,6 +50,7 @@ class RecipeCreateData(BaseModel):
     prep_time_minutes: StrictInt = Field(gt=0)
     servings: StrictInt = Field(gt=0)
     meal_type: MealType
+    nutrition: RecipeNutritionData | None = None
     dietary_preferences: list[DietaryPreference] = Field(
         default_factory=list,
         max_length=MAX_RECIPE_DIETARY_PREFERENCES,

@@ -21,6 +21,7 @@ from app.recipes.models import (
     CuisineCreateData,
     DietaryPreferenceCreateData,
     RecipeCreateData,
+    RecipeNutritionData,
 )
 
 
@@ -47,6 +48,73 @@ class Collection:
 
 
 @strawberry.type
+class RecipeNutrition:
+    calories_kcal: float | None
+    protein_g: float | None
+    carbohydrates_g: float | None
+    fiber_g: float | None
+    fat_g: float | None
+    sodium_mg: float | None
+    source: str
+
+
+@strawberry.input
+class RecipeNutritionInput:
+    calories_kcal: float | None = None
+    protein_g: float | None = None
+    carbohydrates_g: float | None = None
+    fiber_g: float | None = None
+    fat_g: float | None = None
+    sodium_mg: float | None = None
+
+
+def recipe_nutrition_input_data(
+    nutrition: RecipeNutritionInput | None,
+) -> dict[str, float | None] | None:
+    if nutrition is None:
+        return None
+    return {
+        "calories_kcal": nutrition.calories_kcal,
+        "protein_g": nutrition.protein_g,
+        "carbohydrates_g": nutrition.carbohydrates_g,
+        "fiber_g": nutrition.fiber_g,
+        "fat_g": nutrition.fat_g,
+        "sodium_mg": nutrition.sodium_mg,
+    }
+
+
+def nutrition_to_document(
+    nutrition: RecipeNutritionData | None,
+) -> dict[str, Any] | None:
+    if nutrition is None:
+        return None
+    values = nutrition.model_dump(exclude_none=True)
+    if not values:
+        return None
+    return {**values, "source": "creator_entered"}
+
+
+def to_recipe_nutrition(value: Any) -> RecipeNutrition | None:
+    if not isinstance(value, dict):
+        return None
+
+    nutrition_values = {
+        "calories_kcal": value.get("calories_kcal"),
+        "protein_g": value.get("protein_g"),
+        "carbohydrates_g": value.get("carbohydrates_g"),
+        "fiber_g": value.get("fiber_g"),
+        "fat_g": value.get("fat_g"),
+        "sodium_mg": value.get("sodium_mg"),
+    }
+    if not any(nutrient is not None for nutrient in nutrition_values.values()):
+        return None
+    return RecipeNutrition(
+        **nutrition_values,
+        source=value.get("source") or "creator_entered",
+    )
+
+
+@strawberry.type
 class MyRecipe:
     id: str
     title: str
@@ -64,6 +132,7 @@ class MyRecipe:
     photo_base64: str | None
     is_private: bool
     collection_id: str | None
+    nutrition: RecipeNutrition | None
 
 
 @strawberry.type
@@ -83,6 +152,7 @@ class PublicRecipe:
     photo_content_type: str | None
     photo_base64: str | None
     is_mine: bool
+    nutrition: RecipeNutrition | None
 
 
 @strawberry.type
@@ -121,6 +191,7 @@ def to_public_recipe(document: dict[str, Any], owner_id: str | None) -> PublicRe
         photo_content_type=photo["content_type"] if photo else None,
         photo_base64=b64encode(photo["data"]).decode("ascii") if photo else None,
         is_mine=owner_id is not None and document.get("owner_id") == owner_id,
+        nutrition=to_recipe_nutrition(document.get("nutrition")),
     )
 
 
@@ -144,6 +215,7 @@ class RecipeDetails:
     is_private: bool
     is_mine: bool
     creator: RecipeCreator | None
+    nutrition: RecipeNutrition | None
 
 
 @strawberry.type
@@ -257,6 +329,7 @@ class Query:
                         if document.get("collection_id") is not None
                         else None
                     ),
+                    nutrition=to_recipe_nutrition(document.get("nutrition")),
                 )
             )
         return recipes
@@ -377,6 +450,7 @@ class Query:
                 if creator_document is not None
                 else None
             ),
+            nutrition=to_recipe_nutrition(document.get("nutrition")),
         )
 
     @strawberry.field
@@ -478,6 +552,7 @@ class CreateRecipeInput:
     photo_content_type: str | None = None
     collection_id: str | None = None
     publish: bool = False
+    nutrition: RecipeNutritionInput | None = None
 
 
 @strawberry.input
@@ -496,6 +571,7 @@ class UpdateRecipeInput:
     photo_base64: str | None = None
     photo_content_type: str | None = None
     collection_id: str | None = None
+    nutrition: RecipeNutritionInput | None = None
 
 
 @strawberry.type
@@ -516,6 +592,7 @@ class Recipe:
     collection_id: str | None
     is_private: bool
     created_at: datetime
+    nutrition: RecipeNutrition | None
 
 
 @strawberry.type
@@ -729,6 +806,7 @@ class Mutation:
                     "source_url": input.source_url,
                     "photo_base64": input.photo_base64,
                     "photo_content_type": input.photo_content_type,
+                    "nutrition": recipe_nutrition_input_data(input.nutrition),
                 }
             )
             photo_bytes = recipe_data.decoded_photo()
@@ -778,6 +856,7 @@ class Mutation:
                 if photo_bytes is not None
                 else None
             ),
+            "nutrition": nutrition_to_document(recipe_data.nutrition),
             "collection_id": collection_object_id,
             "is_private": not input.publish,
             "created_at": created_at,
@@ -803,6 +882,9 @@ class Mutation:
             ),
             is_private=not input.publish,
             created_at=created_at,
+            nutrition=to_recipe_nutrition(
+                recipe_document.get("nutrition")
+            ),
         )
 
     @strawberry.mutation
@@ -846,6 +928,7 @@ class Mutation:
                     "image_url": input.image_url,
                     "photo_base64": input.photo_base64,
                     "photo_content_type": input.photo_content_type,
+                    "nutrition": recipe_nutrition_input_data(input.nutrition),
                 }
             )
             photo_bytes = recipe_data.decoded_photo()
@@ -885,6 +968,10 @@ class Mutation:
             "difficulty": recipe_data.difficulty,
             "collection_id": collection_object_id,
         }
+        if input.nutrition is not None:
+            update_fields["nutrition"] = nutrition_to_document(
+                recipe_data.nutrition
+            )
         if recipe_data.image_url is not None:
             update_fields["image_url"] = recipe_data.image_url
         if photo_bytes is not None:

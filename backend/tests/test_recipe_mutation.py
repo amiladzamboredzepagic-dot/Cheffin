@@ -298,6 +298,15 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
                 dietaryPreferences
                 cuisine
                 difficulty
+                nutrition {
+                  caloriesKcal
+                  proteinG
+                  carbohydratesG
+                  fiberG
+                  fatG
+                  sodiumMg
+                  source
+                }
               }
             }
         """
@@ -310,6 +319,14 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
             "dietaryPreferences": ["low carb", "whole30"],
             "cuisine": "Korean fusion",
             "difficulty": "medium",
+            "nutrition": {
+                "caloriesKcal": 430,
+                "proteinG": 25.5,
+                "carbohydratesG": 48,
+                "fiberG": 7,
+                "fatG": 12,
+                "sodiumMg": 640,
+            },
             "publish": True,
         }
 
@@ -324,6 +341,9 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
                 { myRecipes {
                     ingredients steps mealType
                     dietaryPreferences cuisine difficulty
+                    nutrition {
+                        caloriesKcal proteinG carbohydratesG fiberG fatG sodiumMg source
+                    }
                 } }
                 """,
                 context_value=SimpleNamespace(user={"sub": "owner"}),
@@ -332,9 +352,37 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
                 """
                 { publicRecipes {
                     mealType dietaryPreferences cuisine difficulty
+                    nutrition {
+                        caloriesKcal proteinG carbohydratesG fiberG fatG sodiumMg source
+                    }
                 } }
                 """,
                 context_value=SimpleNamespace(user=None),
+            )
+            details = await schema.execute(
+                """
+                query RecipeDetails($recipeId: String!) {
+                  recipeDetails(recipeId: $recipeId) {
+                    nutrition {
+                      caloriesKcal proteinG carbohydratesG fiberG fatG sodiumMg source
+                    }
+                  }
+                }
+                """,
+                variable_values={
+                    "recipeId": str(database.recipes.documents[0]["_id"])
+                },
+                context_value=SimpleNamespace(user={"sub": "owner"}),
+            )
+            invalid_nutrition = await schema.execute(
+                create,
+                variable_values={
+                    "input": {
+                        **recipe_input,
+                        "nutrition": {"proteinG": -1},
+                    }
+                },
+                context_value=SimpleNamespace(user={"sub": "owner"}),
             )
 
         self.assertIsNone(created.errors)
@@ -345,6 +393,27 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
                 "dietaryPreferences": ["low carb", "whole30"],
                 "cuisine": "Korean fusion",
                 "difficulty": "medium",
+                "nutrition": {
+                    "caloriesKcal": 430,
+                    "proteinG": 25.5,
+                    "carbohydratesG": 48,
+                    "fiberG": 7,
+                    "fatG": 12,
+                    "sodiumMg": 640,
+                    "source": "creator_entered",
+                },
+            },
+        )
+        self.assertEqual(
+            database.recipes.document["nutrition"],
+            {
+                "calories_kcal": 430,
+                "protein_g": 25.5,
+                "carbohydrates_g": 48,
+                "fiber_g": 7,
+                "fat_g": 12,
+                "sodium_mg": 640,
+                "source": "creator_entered",
             },
         )
         self.assertEqual(
@@ -363,6 +432,15 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
                 "dietaryPreferences": ["low carb", "whole30"],
                 "cuisine": "Korean fusion",
                 "difficulty": "medium",
+                "nutrition": {
+                    "caloriesKcal": 430,
+                    "proteinG": 25.5,
+                    "carbohydratesG": 48,
+                    "fiberG": 7,
+                    "fatG": 12,
+                    "sodiumMg": 640,
+                    "source": "creator_entered",
+                },
             },
         )
         self.assertIsNone(public.errors)
@@ -373,8 +451,28 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
                 "dietaryPreferences": ["low carb", "whole30"],
                 "cuisine": "Korean fusion",
                 "difficulty": "medium",
+                "nutrition": {
+                    "caloriesKcal": 430,
+                    "proteinG": 25.5,
+                    "carbohydratesG": 48,
+                    "fiberG": 7,
+                    "fatG": 12,
+                    "sodiumMg": 640,
+                    "source": "creator_entered",
+                },
             },
         )
+        self.assertIsNone(details.errors)
+        self.assertEqual(
+            details.data["recipeDetails"]["nutrition"],
+            created.data["createRecipe"]["nutrition"],
+        )
+        self.assertIsNotNone(invalid_nutrition.errors)
+        self.assertEqual(
+            invalid_nutrition.errors[0].extensions["code"],
+            "BAD_USER_INPUT",
+        )
+        self.assertEqual(len(database.recipes.documents), 1)
 
     async def test_publishing_is_owner_only_and_public_listing_excludes_drafts(self) -> None:
         database = FakeDatabase()
@@ -506,6 +604,10 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
                 "cuisine": "Italian",
                 "difficulty": "easy",
                 "collectionId": None,
+                "nutrition": {
+                    "proteinG": 32,
+                    "fiberG": 8.5,
+                },
             },
         }
 
@@ -528,6 +630,14 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(recipe["title"], "Updated")
         self.assertEqual(recipe["ingredients"], ["flour", "water"])
         self.assertEqual(recipe["meal_type"], "dinner")
+        self.assertEqual(
+            recipe["nutrition"],
+            {
+                "protein_g": 32,
+                "fiber_g": 8.5,
+                "source": "creator_entered",
+            },
+        )
         self.assertEqual(recipe["photo"], original_photo)
         self.assertFalse(recipe["is_private"])
 
