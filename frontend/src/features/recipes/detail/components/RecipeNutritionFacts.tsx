@@ -2,6 +2,8 @@ import { Box, Stack, Typography } from '@mui/material'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { RecipeNutrition } from '../../recipes.graphql'
+import { RecipeNutrientHighlights } from './RecipeNutrientHighlights'
+import { RecipeNutritionValues } from './RecipeNutritionValues'
 
 interface RecipeNutritionFactsProps {
   nutrition: RecipeNutrition | null | undefined
@@ -13,46 +15,14 @@ export function RecipeNutritionFacts({ nutrition }: RecipeNutritionFactsProps) {
 
   if (!nutrition) return null
 
+  const hasNutritionValues = Object.values(nutrition).some(
+    (value) => typeof value === 'number' && Number.isFinite(value),
+  )
+  if (!hasNutritionValues) return null
+
   const numberFormat = new Intl.NumberFormat(i18n.resolvedLanguage, {
     maximumFractionDigits: 1,
   })
-  const nutrients = [
-    {
-      label: t('recipeDetails.nutritionCalories'),
-      value: nutrition.caloriesKcal,
-      unit: 'kcal',
-    },
-    {
-      label: t('recipeDetails.nutritionProtein'),
-      value: nutrition.proteinG,
-      unit: 'g',
-    },
-    {
-      label: t('recipeDetails.nutritionCarbohydrates'),
-      value: nutrition.carbohydratesG,
-      unit: 'g',
-    },
-    {
-      label: t('recipeDetails.nutritionFiber'),
-      value: nutrition.fiberG,
-      unit: 'g',
-    },
-    {
-      label: t('recipeDetails.nutritionFat'),
-      value: nutrition.fatG,
-      unit: 'g',
-    },
-    {
-      label: t('recipeDetails.nutritionSodium'),
-      value: nutrition.sodiumMg,
-      unit: 'mg',
-    },
-  ].filter(
-    (nutrient): nutrient is typeof nutrient & { value: number } =>
-      nutrient.value !== null,
-  )
-
-  if (nutrients.length === 0) return null
 
   return (
     <Box
@@ -86,24 +56,11 @@ export function RecipeNutritionFacts({ nutrition }: RecipeNutritionFactsProps) {
         >
           {t('recipeDetails.nutritionPerServing')}
         </Typography>
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))',
-            gap: 1.5,
-          }}
-        >
-          {nutrients.map(({ label, value, unit }) => (
-            <Box key={label}>
-              <Typography sx={{ color: 'text.secondary', fontSize: 12 }}>
-                {label}
-              </Typography>
-              <Typography sx={{ color: 'text.primary', fontWeight: 700 }}>
-                {numberFormat.format(value)} {unit}
-              </Typography>
-            </Box>
-          ))}
-        </Box>
+        <RecipeNutrientHighlights nutrition={nutrition} />
+        <RecipeNutritionValues
+          nutrition={nutrition}
+          numberFormat={numberFormat}
+        />
         <Typography sx={{ color: 'text.secondary', fontSize: 11 }}>
           {t('recipeDetails.nutritionNote')}
         </Typography>
