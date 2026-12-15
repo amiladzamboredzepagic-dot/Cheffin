@@ -16,6 +16,7 @@ interface AiMealPlanPreviewCalendarProps {
   onViewRecipe: (recipe: PlannedMealRecipe) => void
   onRemoveSuggestion: (recipeId: string, date: string, meal: string) => void
   onRegenerate: (date: Date, meal: Meal) => void
+  onAddMeal: (date: Date, meal: Meal) => void
 }
 
 export function AiMealPlanPreviewCalendar({
@@ -29,6 +30,7 @@ export function AiMealPlanPreviewCalendar({
   onViewRecipe,
   onRemoveSuggestion,
   onRegenerate,
+  onAddMeal,
 }: AiMealPlanPreviewCalendarProps) {
   const { t } = useTranslation()
   const previewMeals: PlannedMeals = { ...plannedMeals }
@@ -60,7 +62,7 @@ export function AiMealPlanPreviewCalendar({
         days={week}
         today={today}
         plannedMeals={previewMeals}
-        onAddMeal={() => {}}
+        onAddMeal={onAddMeal}
         onViewRecipe={onViewRecipe}
         onRemoveMeal={(date, meal, recipe) =>
           onRemoveSuggestion(recipe.id, dateKey(date), meal)

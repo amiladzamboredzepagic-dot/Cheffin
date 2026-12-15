@@ -85,6 +85,7 @@ export function MealPlannerMealSlot({
           meal={meal}
           onAddMeal={onAddMeal}
           readOnly={previewMode}
+          canAddManually={previewMode && canRegenerate}
           onRegenerate={canRegenerate ? onRegenerate : undefined}
           regenerating={regenerating}
         />

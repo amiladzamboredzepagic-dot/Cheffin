@@ -274,10 +274,13 @@ test('calendar renders active navigation and no shopping list', async () => {
         onViewRecipe: () => {},
         onRemoveSuggestion: () => {},
         onRegenerate: () => {},
+        onAddMeal: () => {},
       }),
     )
     assert.equal((replacementMarkup.match(/Suggest another/g) ?? []).length, 2)
     assert.match(replacementMarkup, /Suggest another Lunch for/)
+    assert.match(replacementMarkup, /Choose a recipe/)
+    assert.match(replacementMarkup, /aria-label="Choose a recipe for Lunch on/)
     assert.doesNotMatch(replacementMarkup, /Add meal/)
 
     const { AuthContext } = await server.ssrLoadModule(

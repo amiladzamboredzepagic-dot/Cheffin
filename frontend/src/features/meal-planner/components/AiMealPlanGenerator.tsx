@@ -1,11 +1,18 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Sparkles } from 'lucide-react'
 import { ActionButton } from '../../../components/ui/actions/ActionButton'
 import { StatusAlert } from '../../../components/ui/feedback/StatusAlert'
 import { Flex } from '../../../components/ui/layout/Flex'
-import type { PlannedMealRecipe, PlannedMeals } from '../mealPlanner.data'
+import type {
+  Meal,
+  MealPlannerRecipe,
+  PlannedMealRecipe,
+  PlannedMeals,
+} from '../mealPlanner.data'
 import { AiMealPlanPreviewDialog } from './AiMealPlanPreviewDialog'
 import { useAiMealPlanGenerator } from '../hooks/useAiMealPlanGenerator'
+import { MealPickerDialog } from './MealPickerDialog'
 
 interface AiMealPlanGeneratorProps {
   week: Date[]
@@ -21,6 +28,10 @@ export function AiMealPlanGenerator({
   onViewRecipe,
 }: AiMealPlanGeneratorProps) {
   const { t } = useTranslation()
+  const [manualMealTarget, setManualMealTarget] = useState<{
+    date: Date
+    meal: Meal
+  } | null>(null)
   const {
     generationError,
     applicationError,
@@ -33,9 +44,16 @@ export function AiMealPlanGenerator({
     handleGenerate,
     handleApply,
     removeSuggestion,
+    addManualSuggestion,
     regenerateSuggestion,
     closePreview,
   } = useAiMealPlanGenerator(week)
+
+  function handleManualRecipeSelect(recipe: MealPlannerRecipe) {
+    if (!manualMealTarget) return
+    addManualSuggestion(manualMealTarget.date, manualMealTarget.meal, recipe)
+    setManualMealTarget(null)
+  }
 
   return (
     <Flex direction="column" align="flex-start" gap={0} sx={{ minWidth: 0 }}>
@@ -88,9 +106,20 @@ export function AiMealPlanGenerator({
         onViewRecipe={onViewRecipe}
         onRemoveSuggestion={removeSuggestion}
         onRegenerate={(date, meal) => void regenerateSuggestion(date, meal)}
+        onAddMeal={(date, meal) => setManualMealTarget({ date, meal })}
         onClose={closePreview}
         onApply={() => void handleApply()}
       />
+      {manualMealTarget && (
+        <MealPickerDialog
+          open
+          date={manualMealTarget.date}
+          meal={manualMealTarget.meal}
+          selectionError={false}
+          onClose={() => setManualMealTarget(null)}
+          onSelect={handleManualRecipeSelect}
+        />
+      )}
     </Flex>
   )
 }

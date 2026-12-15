@@ -23,6 +23,7 @@ interface AiMealPlanPreviewDialogProps {
   onViewRecipe: (recipe: PlannedMealRecipe) => void
   onRemoveSuggestion: (recipeId: string, date: string, meal: string) => void
   onRegenerate: (date: Date, meal: Meal) => void
+  onAddMeal: (date: Date, meal: Meal) => void
   onClose: () => void
   onApply: () => void
 }
@@ -41,6 +42,7 @@ export function AiMealPlanPreviewDialog({
   onViewRecipe,
   onRemoveSuggestion,
   onRegenerate,
+  onAddMeal,
   onClose,
   onApply,
 }: AiMealPlanPreviewDialogProps) {
@@ -112,6 +114,7 @@ export function AiMealPlanPreviewDialog({
               onViewRecipe={onViewRecipe}
               onRemoveSuggestion={onRemoveSuggestion}
               onRegenerate={onRegenerate}
+              onAddMeal={onAddMeal}
             />
           )}
           {suggestionCount === 0 && (

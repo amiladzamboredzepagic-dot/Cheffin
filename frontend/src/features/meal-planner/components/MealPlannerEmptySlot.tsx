@@ -8,6 +8,7 @@ interface MealPlannerEmptySlotProps {
   meal: Meal
   onAddMeal: (date: Date, meal: Meal) => void
   readOnly?: boolean
+  canAddManually?: boolean
   onRegenerate?: (date: Date, meal: Meal) => void
   regenerating?: boolean
 }
@@ -17,6 +18,7 @@ export function MealPlannerEmptySlot({
   meal,
   onAddMeal,
   readOnly = false,
+  canAddManually = false,
   onRegenerate,
   regenerating = false,
 }: MealPlannerEmptySlotProps) {
@@ -25,10 +27,12 @@ export function MealPlannerEmptySlot({
   const dateLabel = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
     dateStyle: 'full',
   }).format(date)
+  const showAddButton = !readOnly || canAddManually
+  const showEmptyLabel = readOnly && !canAddManually && !onRegenerate
 
   return (
     <EmptyMeal direction="column" align="center" justify="center" gap={0.75}>
-      {onRegenerate ? (
+      {onRegenerate && (
         <AddMealButton
           type="button"
           disabled={regenerating}
@@ -45,21 +49,29 @@ export function MealPlannerEmptySlot({
               : 'mealPlanner.aiPlanRegenerate',
           )}
         </AddMealButton>
-      ) : readOnly ? (
-        <span>{t('mealPlanner.emptyMeal')}</span>
-      ) : (
+      )}
+      {showAddButton && (
         <AddMealButton
           type="button"
-          aria-label={t('mealPlanner.addMealFor', {
-            meal: mealLabel,
-            date: dateLabel,
-          })}
+          disabled={regenerating}
+          aria-label={t(
+            canAddManually
+              ? 'mealPlanner.addRecipeFor'
+              : 'mealPlanner.addMealFor',
+            {
+              meal: mealLabel,
+              date: dateLabel,
+            },
+          )}
           onClick={() => onAddMeal(date, meal)}
         >
           <Plus size={18} aria-hidden="true" />
-          {t('mealPlanner.addMeal')}
+          {t(
+            canAddManually ? 'mealPlanner.chooseRecipe' : 'mealPlanner.addMeal',
+          )}
         </AddMealButton>
       )}
+      {showEmptyLabel && <span>{t('mealPlanner.emptyMeal')}</span>}
     </EmptyMeal>
   )
 }

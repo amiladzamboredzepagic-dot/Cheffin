@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { dateKey } from '../calendarDates'
-import type { Meal } from '../mealPlanner.data'
+import type { Meal, MealPlannerRecipe } from '../mealPlanner.data'
 import {
   useAiMealPlanMutations,
   type AiMealPlanSuggestion,
@@ -85,6 +85,42 @@ export function useAiMealPlanGenerator(week: Date[]) {
     )
   }
 
+  function addManualSuggestion(
+    date: Date,
+    meal: Meal,
+    recipe: MealPlannerRecipe,
+  ) {
+    const dateString = dateKey(date)
+    const slot = `${dateString}:${meal}`
+    setRegenerationError(null)
+    setSuggestions((current) => {
+      if (!current) return current
+      return [
+        ...current.filter(
+          (suggestion) =>
+            suggestion.date !== dateString || suggestion.meal !== meal,
+        ),
+        {
+          date: dateString,
+          meal,
+          recipeId: recipe.id,
+          recipeTitle: recipe.title,
+          prepTimeMinutes: recipe.prepTimeMinutes,
+          servings: recipe.servings,
+          imageUrl:
+            recipe.photoBase64 && recipe.photoContentType
+              ? `data:${recipe.photoContentType};base64,${recipe.photoBase64}`
+              : recipe.imageUrl,
+        },
+      ]
+    })
+    setRemovedSuggestions((current) => {
+      const updated = { ...current }
+      delete updated[slot]
+      return updated
+    })
+  }
+
   async function regenerateSuggestion(date: Date, meal: Meal) {
     const dateString = dateKey(date)
     const slot = `${dateString}:${meal}`
@@ -139,6 +175,7 @@ export function useAiMealPlanGenerator(week: Date[]) {
     handleGenerate,
     handleApply,
     removeSuggestion,
+    addManualSuggestion,
     regenerateSuggestion,
     closePreview,
   }
