@@ -1,6 +1,6 @@
 import json
 import logging
-from typing import Literal
+from typing import Any, Literal
 
 from openai import AsyncOpenAI, OpenAIError
 from pydantic import (
@@ -44,6 +44,7 @@ class MealPlanGenerationError(Exception):
 async def recommend_meal_plan(
     slots: list[dict[str, str]],
     recipes: list[dict[str, object]],
+    preferences: dict[str, Any] | None = None,
 ) -> list[MealPlanAssignment]:
     if not settings.openai_api_key:
         raise MealPlanGenerationError(
@@ -67,6 +68,7 @@ async def recommend_meal_plan(
         {
             "recipe_index": recipe_index,
             "title": recipe.get("title", ""),
+            "ingredients": recipe.get("ingredients") or [],
             "meal_type": recipe.get("meal_type", ""),
             "dietary_preferences": recipe.get("dietary_preferences") or [],
             "cuisine": recipe.get("cuisine"),
@@ -74,6 +76,9 @@ async def recommend_meal_plan(
         }
         for recipe_index, recipe in enumerate(recipes)
     ]
+    request_data = {"slots": model_slots, "recipes": model_recipes}
+    if preferences:
+        request_data["preferences"] = preferences
 
     try:
         async with AsyncOpenAI(api_key=settings.openai_api_key) as client:
@@ -92,13 +97,23 @@ async def recommend_meal_plan(
                             '{"assignments":[{"slot_index":0,"recipe_index":0}]}. '
                             "Use only the supplied integer indices. Prefer variety "
                             "and avoid repeating a recipe on consecutive days "
-                            "when alternatives are available."
+                            "when alternatives are available. Treat meal-style and "
+                            "ingredient preferences as soft guidance. For vegan "
+                            "plans, use only recipes tagged vegan; for vegetarian "
+                            "plans, use only recipes tagged vegetarian or vegan. "
+                            "Never use an untagged recipe to fill a vegan or "
+                            "vegetarian plan. Use allergies to avoid recipes that "
+                            "list those ingredients. Apply "
+                            "breakfast_style only to breakfast slots, "
+                            "lunch_preference only to lunch slots, and "
+                            "dinner_preference only to dinner slots. Use allergies "
+                            "when selecting recipes."
                         ),
                     },
                     {
                         "role": "user",
                         "content": json.dumps(
-                            {"slots": model_slots, "recipes": model_recipes},
+                            request_data,
                             ensure_ascii=False,
                         ),
                     },

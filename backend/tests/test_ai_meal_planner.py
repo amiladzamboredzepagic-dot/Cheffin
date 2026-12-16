@@ -1,5 +1,7 @@
+import json
 import unittest
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 from bson import ObjectId
@@ -106,6 +108,7 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
             "_id": self.own_recipe_id,
             "owner_id": self.owner_id,
             "title": "Family pasta",
+            "ingredients": ["chicken breast", "pasta"],
             "meal_type": "dinner",
             "dietary_preferences": [],
             "cuisine": "italian",
@@ -116,6 +119,7 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
             "_id": self.saved_recipe_id,
             "owner_id": "user-2",
             "title": "Tomato soup",
+            "ingredients": ["tomatoes", "vegetable stock"],
             "meal_type": "dinner",
             "dietary_preferences": ["vegetarian"],
             "cuisine": None,
@@ -144,14 +148,97 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
             [self.existing_entry],
         )
 
+    async def test_preference_options_are_provided_by_the_server(self) -> None:
+        query = """
+            query PreferenceOptions($language: String!) {
+              aiMealPlanPreferenceOptions(language: $language) {
+                title
+                dialogDescription
+                breakfastLabel
+                breakfastStyles { value label }
+                proteinPreferences { value label }
+                allergies { value label }
+                dietaryPatterns { value label }
+              }
+            }
+            """
+        result = await schema.execute(
+            query,
+            variable_values={"language": "bs"},
+        )
+
+        self.assertIsNone(result.errors)
+        options = result.data["aiMealPlanPreferenceOptions"]
+        self.assertEqual(options["title"], "Preference za obroke (opcionalno)")
+        self.assertIn("Odaberite opcionalne preference", options["dialogDescription"])
+        self.assertEqual(options["breakfastLabel"], "Vrsta doručka")
+        self.assertEqual(
+            options["breakfastStyles"],
+            [
+                {"value": "sweet", "label": "Slatko"},
+                {"value": "savory", "label": "Slano"},
+            ],
+        )
+        self.assertEqual(
+            [option["value"] for option in options["proteinPreferences"]],
+            ["chicken", "beef", "fish", "vegetarian"],
+        )
+        self.assertEqual(
+            [option["value"] for option in options["allergies"]],
+            [
+                "milk",
+                "eggs",
+                "fish",
+                "shellfish",
+                "peanut",
+                "tree_nuts",
+                "wheat_gluten",
+                "soy",
+                "sesame",
+            ],
+        )
+        self.assertEqual(
+            [option["value"] for option in options["dietaryPatterns"]],
+            ["omnivore", "vegetarian", "vegan", "pescatarian"],
+        )
+        fallback_result = await schema.execute(
+            query,
+            variable_values={"language": "fr"},
+        )
+        self.assertIsNone(fallback_result.errors)
+        fallback_options = fallback_result.data["aiMealPlanPreferenceOptions"]
+        self.assertEqual(fallback_options["title"], "Meal preferences (optional)")
+        self.assertIn("Choose optional preferences", fallback_options["dialogDescription"])
+        self.assertEqual(fallback_options["breakfastLabel"], "Breakfast style")
+
     async def test_previews_empty_slots_from_only_owned_and_saved_recipes(self) -> None:
-        async def make_assignments(slots: list[dict], recipes: list[dict]):
+        async def make_assignments(
+            slots: list[dict],
+            recipes: list[dict],
+            preferences: dict[str, Any] | None,
+        ):
             recipe_ids = {recipe["id"] for recipe in recipes}
             self.assertEqual(
                 recipe_ids,
                 {str(self.own_recipe_id), str(self.saved_recipe_id)},
             )
             self.assertEqual(len(slots), 6)
+            self.assertEqual(
+                preferences,
+                {
+                    "lunch_preference": "beef",
+                    "dinner_preference": "chicken",
+                    "allergies": ["peanut"],
+                    "dietary_pattern": "omnivore",
+                },
+            )
+            ingredients_by_recipe = {
+                recipe["id"]: recipe["ingredients"] for recipe in recipes
+            }
+            self.assertEqual(
+                ingredients_by_recipe[str(self.own_recipe_id)],
+                ["chicken breast", "pasta"],
+            )
             return [
                 MealPlanAssignment(
                     date=slot["date"],
@@ -174,6 +261,12 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
                 self.owner_id,
                 "2026-12-07",
                 "2026-12-13",
+                preferences={
+                    "lunch_preference": "beef",
+                    "dinner_preference": "chicken",
+                    "allergies": ["peanut"],
+                    "dietary_pattern": "omnivore",
+                },
             )
 
         self.assertEqual(len(suggestions), 6)
@@ -185,6 +278,64 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
             {suggestion["recipe_id"] for suggestion in suggestions},
             {str(self.own_recipe_id), str(self.saved_recipe_id)},
         )
+
+    async def test_vegan_preference_only_recommends_vegan_tagged_recipes(self) -> None:
+        self.saved_recipe["dietary_preferences"] = ["vegan"]
+
+        async def make_assignments(
+            slots: list[dict],
+            recipes: list[dict],
+            preferences: dict[str, Any] | None,
+        ):
+            self.assertEqual(
+                {recipe["id"] for recipe in recipes},
+                {str(self.saved_recipe_id)},
+            )
+            self.assertEqual(preferences, {"dietary_pattern": "vegan"})
+            return [
+                MealPlanAssignment(
+                    date=slot["date"],
+                    meal=slot["meal"],
+                    recipe_id=str(self.saved_recipe_id),
+                )
+                for slot in slots
+            ]
+
+        with patch(
+            "app.meal_planner.service.recommend_meal_plan",
+            new=AsyncMock(side_effect=make_assignments),
+        ):
+            suggestions = await preview_meal_plan(
+                self.database,
+                self.owner_id,
+                "2026-12-07",
+                "2026-12-13",
+                preferences={"dietary_pattern": "vegan"},
+            )
+
+        self.assertTrue(suggestions)
+        self.assertEqual(
+            {suggestion["recipe_id"] for suggestion in suggestions},
+            {str(self.saved_recipe_id)},
+        )
+
+    async def test_vegan_preference_returns_no_suggestions_without_vegan_recipes(
+        self,
+    ) -> None:
+        with patch(
+            "app.meal_planner.service.recommend_meal_plan",
+            new_callable=AsyncMock,
+        ) as recommend:
+            suggestions = await preview_meal_plan(
+                self.database,
+                self.owner_id,
+                "2026-12-07",
+                "2026-12-13",
+                preferences={"dietary_pattern": "vegan"},
+            )
+
+        self.assertEqual(suggestions, [])
+        recommend.assert_not_awaited()
 
     async def test_rejects_ai_assignments_outside_the_accessible_recipe_set(self) -> None:
         with patch(
@@ -221,9 +372,30 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
                 "2026-12-14",
             )
 
+    async def test_rejects_unsupported_preferences_before_calling_ai(self) -> None:
+        with patch(
+            "app.meal_planner.service.recommend_meal_plan",
+            new_callable=AsyncMock,
+        ) as recommend:
+            with self.assertRaises(GraphQLError):
+                await preview_meal_plan(
+                    self.database,
+                    self.owner_id,
+                    "2026-12-07",
+                    "2026-12-13",
+                    preferences={"allergies": ["unknown"]},
+                )
+
+        recommend.assert_not_awaited()
+
     async def test_replacement_only_suggests_another_recipe_for_the_empty_slot(self) -> None:
-        async def make_assignment(slots: list[dict], recipes: list[dict]):
+        async def make_assignment(
+            slots: list[dict],
+            recipes: list[dict],
+            preferences: dict[str, str | list[str]] | None,
+        ):
             self.assertEqual(slots, [{"date": "2026-12-08", "meal": "dinner"}])
+            self.assertIsNone(preferences)
             self.assertEqual(
                 {recipe["id"] for recipe in recipes}, {str(self.saved_recipe_id)}
             )
@@ -244,7 +416,7 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
         ):
             result = await schema.execute(
                 """
-                mutation Replace($replacement: AiMealPlanSelection!) {
+                mutation Replace($replacement: AiMealPlanReplacement!) {
                   previewAiMealPlan(
                     startDate: "2026-12-07"
                     endDate: "2026-12-13"
@@ -276,6 +448,43 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             self.database["meal_plan_entries"].documents, [self.existing_entry]
         )
+
+    async def test_can_suggest_a_recipe_for_an_empty_slot_without_replacement(
+        self,
+    ) -> None:
+        async def make_assignment(
+            slots: list[dict],
+            recipes: list[dict],
+            preferences: dict[str, Any] | None,
+        ):
+            self.assertEqual(slots, [{"date": "2026-12-08", "meal": "dinner"}])
+            self.assertIsNone(preferences)
+            self.assertEqual(
+                {recipe["id"] for recipe in recipes},
+                {str(self.own_recipe_id), str(self.saved_recipe_id)},
+            )
+            return [
+                MealPlanAssignment(
+                    date="2026-12-08",
+                    meal="dinner",
+                    recipe_id=str(self.own_recipe_id),
+                )
+            ]
+
+        with patch(
+            "app.meal_planner.service.recommend_meal_plan",
+            new=AsyncMock(side_effect=make_assignment),
+        ):
+            suggestions = await preview_meal_plan(
+                self.database,
+                self.owner_id,
+                "2026-12-07",
+                "2026-12-13",
+                replacement={"date": "2026-12-08", "meal": "dinner"},
+            )
+
+        self.assertEqual(len(suggestions), 1)
+        self.assertEqual(suggestions[0]["recipe_id"], str(self.own_recipe_id))
 
     async def test_replacement_reports_no_alternative_without_calling_ai(self) -> None:
         self.database["saved_recipes"].documents.clear()
@@ -331,6 +540,13 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
     async def test_ai_response_is_validated_and_parsed(self) -> None:
         content = '{"assignments":[{"slot_index":0,"recipe_index":0}]}'
         client = _FakeOpenAiClient(content)
+        preferences = {
+            "breakfast_style": "sweet",
+            "lunch_preference": "beef",
+            "dinner_preference": "chicken",
+            "allergies": ["peanut", "tree_nuts"],
+            "dietary_pattern": "omnivore",
+        }
         with (
             patch.object(settings, "openai_api_key", "test-key"),
             patch(
@@ -344,9 +560,11 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
                     {
                         "id": "recipe-1",
                         "title": "Family pasta",
+                        "ingredients": ["chicken breast", "pasta"],
                         "meal_type": "dinner",
                     }
                 ],
+                preferences,
             )
 
         self.assertEqual(
@@ -365,6 +583,12 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
         )
         request = client.chat.completions.create.await_args.kwargs
         self.assertEqual(request["response_format"], {"type": "json_object"})
+        request_data = json.loads(request["messages"][1]["content"])
+        self.assertEqual(request_data["preferences"], preferences)
+        self.assertEqual(
+            request_data["recipes"][0]["ingredients"],
+            ["chicken breast", "pasta"],
+        )
 
     async def test_ai_generation_requires_server_api_key(self) -> None:
         with (
@@ -400,12 +624,20 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
                         }
                     ]
                 ),
-            ),
+            ) as preview_meal_plan_mock,
         ):
             result = await schema.execute(
                 """
-                mutation PreviewAiMealPlan($startDate: String!, $endDate: String!) {
-                  previewAiMealPlan(startDate: $startDate, endDate: $endDate) {
+                mutation PreviewAiMealPlan(
+                  $startDate: String!
+                  $endDate: String!
+                  $preferences: AiMealPlanPreferences
+                ) {
+                  previewAiMealPlan(
+                    startDate: $startDate
+                    endDate: $endDate
+                    preferences: $preferences
+                  ) {
                     date
                     meal
                     recipeId
@@ -419,11 +651,32 @@ class AiMealPlannerTests(unittest.IsolatedAsyncioTestCase):
                 variable_values={
                     "startDate": "2026-12-07",
                     "endDate": "2026-12-13",
+                    "preferences": {
+                        "breakfastStyle": "savory",
+                        "lunchPreference": "fish",
+                        "dinnerPreference": "beef",
+                        "allergies": ["peanut", "sesame"],
+                        "dietaryPattern": "omnivore",
+                    },
                 },
                 context_value=SimpleNamespace(user={"sub": self.owner_id}),
             )
 
         self.assertIsNone(result.errors)
+        preview_meal_plan_mock.assert_awaited_once_with(
+            self.database,
+            self.owner_id,
+            "2026-12-07",
+            "2026-12-13",
+            None,
+            {
+                "breakfast_style": "savory",
+                "lunch_preference": "fish",
+                "dinner_preference": "beef",
+                "allergies": ["peanut", "sesame"],
+                "dietary_pattern": "omnivore",
+            },
+        )
         self.assertEqual(
             result.data["previewAiMealPlan"],
             [

@@ -12,6 +12,7 @@ from app.meal_planner.service import (
     preview_meal_plan,
     remove_meal_from_plan,
 )
+from app.meal_planner.preferences import get_ai_meal_plan_preference_data
 from app.meal_planner.ai_service import MealPlanGenerationError
 from app.recipes.schema import require_owner_id
 
@@ -45,11 +46,68 @@ class AiMealPlanSuggestion:
     image_url: str | None
 
 
+@strawberry.type
+class AiMealPlanPreferenceOption:
+    value: str
+    label: str
+
+
+@strawberry.type
+class AiMealPlanPreferenceOptions:
+    title: str
+    dialog_description: str
+    description: str
+    breakfast_label: str
+    lunch_label: str
+    dinner_label: str
+    allergies_label: str
+    allergies_none_label: str
+    allergy_safety_note: str
+    dietary_pattern_label: str
+    none_label: str
+    breakfast_styles: list[AiMealPlanPreferenceOption]
+    protein_preferences: list[AiMealPlanPreferenceOption]
+    allergies: list[AiMealPlanPreferenceOption]
+    dietary_patterns: list[AiMealPlanPreferenceOption]
+
+
 @strawberry.input
 class AiMealPlanSelection:
     date: str
     meal: str
     recipe_id: str
+
+
+@strawberry.input
+class AiMealPlanReplacement:
+    date: str
+    meal: str
+    recipe_id: str | None = None
+
+
+@strawberry.input
+class AiMealPlanPreferences:
+    breakfast_style: str | None = None
+    lunch_preference: str | None = None
+    dinner_preference: str | None = None
+    allergies: list[str] | None = None
+    dietary_pattern: str | None = None
+
+
+def ai_meal_plan_preferences_input_data(
+    preferences: AiMealPlanPreferences,
+) -> dict[str, Any]:
+    return {
+        key: value
+        for key, value in {
+            "breakfast_style": preferences.breakfast_style,
+            "lunch_preference": preferences.lunch_preference,
+            "dinner_preference": preferences.dinner_preference,
+            "allergies": preferences.allergies,
+            "dietary_pattern": preferences.dietary_pattern,
+        }.items()
+        if value is not None
+    }
 
 
 def to_planned_meal(entry: dict[str, Any]) -> PlannedMeal:
@@ -75,6 +133,42 @@ def to_planned_meal(entry: dict[str, Any]) -> PlannedMeal:
 @strawberry.type
 class MealPlannerQuery:
     @strawberry.field
+    def ai_meal_plan_preference_options(
+        self,
+        language: str,
+    ) -> AiMealPlanPreferenceOptions:
+        data = get_ai_meal_plan_preference_data(language)
+        return AiMealPlanPreferenceOptions(
+            title=data["title"],
+            dialog_description=data["dialog_description"],
+            description=data["description"],
+            breakfast_label=data["breakfast_label"],
+            lunch_label=data["lunch_label"],
+            dinner_label=data["dinner_label"],
+            allergies_label=data["allergies_label"],
+            allergies_none_label=data["allergies_none_label"],
+            allergy_safety_note=data["allergy_safety_note"],
+            dietary_pattern_label=data["dietary_pattern_label"],
+            none_label=data["none_label"],
+            breakfast_styles=[
+                AiMealPlanPreferenceOption(**option)
+                for option in data["breakfast_styles"]
+            ],
+            protein_preferences=[
+                AiMealPlanPreferenceOption(**option)
+                for option in data["protein_preferences"]
+            ],
+            allergies=[
+                AiMealPlanPreferenceOption(**option)
+                for option in data["allergies"]
+            ],
+            dietary_patterns=[
+                AiMealPlanPreferenceOption(**option)
+                for option in data["dietary_patterns"]
+            ],
+        )
+
+    @strawberry.field
     async def my_meal_plan(
         self,
         info: strawberry.Info,
@@ -99,7 +193,8 @@ class MealPlannerMutation:
         info: strawberry.Info,
         start_date: str,
         end_date: str,
-        replacement: AiMealPlanSelection | None = None,
+        replacement: AiMealPlanReplacement | None = None,
+        preferences: AiMealPlanPreferences | None = None,
     ) -> list[AiMealPlanSuggestion]:
         owner_id = require_owner_id(info)
         try:
@@ -115,6 +210,11 @@ class MealPlannerMutation:
                         "recipe_id": replacement.recipe_id,
                     }
                     if replacement is not None
+                    else None
+                ),
+                (
+                    ai_meal_plan_preferences_input_data(preferences)
+                    if preferences is not None
                     else None
                 ),
             )

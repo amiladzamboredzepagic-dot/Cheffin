@@ -9,8 +9,21 @@ from app.meal_planner.ai_service import (
     MealPlanGenerationError,
     recommend_meal_plan,
 )
+from app.meal_planner.preferences import (
+    MEAL_PLAN_ALLERGY_OPTIONS,
+    MEAL_PLAN_PREFERENCE_OPTIONS,
+)
 
 MEAL_TYPES = frozenset({"breakfast", "lunch", "dinner", "dessert"})
+MEAL_PLAN_PREFERENCE_VALUES = {
+    key: frozenset(values)
+    for key, values in MEAL_PLAN_PREFERENCE_OPTIONS.items()
+}
+DIETARY_PATTERN_RECIPE_TAGS = {
+    "vegetarian": frozenset({"vegetarian", "vegan"}),
+    "vegan": frozenset({"vegan"}),
+}
+MEAL_PLAN_ALLERGY_VALUES = frozenset(MEAL_PLAN_ALLERGY_OPTIONS)
 
 
 def parse_plan_date(value: str) -> date:
@@ -135,6 +148,62 @@ async def clear_meal_plan(
     return result.deleted_count
 
 
+def validate_meal_plan_preferences(
+    preferences: dict[str, Any] | None,
+) -> dict[str, Any] | None:
+    if preferences is None:
+        return None
+
+    selected_preferences: dict[str, Any] = {}
+    for key, value in preferences.items():
+        if key == "allergies":
+            if value is None:
+                continue
+            if not isinstance(value, list) or any(
+                not isinstance(allergy, str)
+                or allergy not in MEAL_PLAN_ALLERGY_VALUES
+                for allergy in value
+            ):
+                raise GraphQLError(
+                    "Unsupported meal plan allergy",
+                    extensions={"code": "BAD_USER_INPUT"},
+                )
+            if value:
+                selected_preferences[key] = list(dict.fromkeys(value))
+            continue
+
+        if key not in MEAL_PLAN_PREFERENCE_VALUES or (
+            value is not None
+            and (
+                not isinstance(value, str)
+                or value not in MEAL_PLAN_PREFERENCE_VALUES[key]
+            )
+        ):
+            raise GraphQLError(
+                "Unsupported meal plan preference",
+                extensions={"code": "BAD_USER_INPUT"},
+            )
+        if value is not None:
+            selected_preferences[key] = value
+    return selected_preferences or None
+
+
+def _matches_dietary_pattern(
+    recipe: dict[str, Any],
+    dietary_pattern: str | None,
+) -> bool:
+    if dietary_pattern is None:
+        return True
+    allowed_tags = DIETARY_PATTERN_RECIPE_TAGS.get(dietary_pattern)
+    if allowed_tags is None:
+        return True
+    recipe_tags = recipe.get("dietary_preferences") or []
+    return any(
+        isinstance(tag, str) and tag.casefold() in allowed_tags
+        for tag in recipe_tags
+    )
+
+
 async def get_meal_plan(
     database: Any,
     owner_id: str,
@@ -183,8 +252,10 @@ async def preview_meal_plan(
     owner_id: str,
     start_date: str,
     end_date: str,
-    replacement: dict[str, str] | None = None,
+    replacement: dict[str, Any] | None = None,
+    preferences: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
+    selected_preferences = validate_meal_plan_preferences(preferences)
     start = parse_plan_date(start_date)
     end = parse_plan_date(end_date)
     if end - start != timedelta(days=6):
@@ -195,8 +266,10 @@ async def preview_meal_plan(
     if replacement is not None:
         replacement_date = parse_plan_date(replacement["date"])
         validate_meal_type(replacement["meal"])
-        if not start <= replacement_date <= end or not ObjectId.is_valid(
-            replacement["recipe_id"]
+        replacement_recipe_id = replacement.get("recipe_id")
+        if not start <= replacement_date <= end or (
+            replacement_recipe_id is not None
+            and not ObjectId.is_valid(replacement_recipe_id)
         ):
             raise GraphQLError(
                 "Invalid replacement slot or recipe",
@@ -243,6 +316,7 @@ async def preview_meal_plan(
 
     recipe_projection = {
         "title": 1,
+        "ingredients": 1,
         "meal_type": 1,
         "dietary_preferences": 1,
         "cuisine": 1,
@@ -273,28 +347,39 @@ async def preview_meal_plan(
             recipes_by_id[str(recipe["_id"])] = recipe
 
     if replacement is not None:
-        recipes_by_id.pop(replacement["recipe_id"], None)
-        if not any(
-            recipe.get("meal_type") == replacement["meal"]
-            for recipe in recipes_by_id.values()
-        ):
-            return []
+        replacement_recipe_id = replacement.get("recipe_id")
+        if replacement_recipe_id is not None:
+            recipes_by_id.pop(replacement_recipe_id, None)
+
+    dietary_pattern = (
+        selected_preferences.get("dietary_pattern")
+        if selected_preferences is not None
+        else None
+    )
+    candidate_recipes_by_id = {
+        recipe_id: recipe
+        for recipe_id, recipe in recipes_by_id.items()
+        if _matches_dietary_pattern(recipe, dietary_pattern)
+    }
+    if replacement is not None and not any(
+        recipe.get("meal_type") == replacement["meal"]
+        for recipe in candidate_recipes_by_id.values()
+    ):
+        return []
 
     meal_types_with_recipes = {
-        recipe.get("meal_type") for recipe in recipes_by_id.values()
+        recipe.get("meal_type") for recipe in candidate_recipes_by_id.values()
     }
     eligible_slots = [
         slot for slot in empty_slots if slot["meal"] in meal_types_with_recipes
     ]
     if not eligible_slots:
-        raise MealPlanGenerationError(
-            "Add or save recipes matching the empty meal types before generating a plan."
-        )
+        return []
 
     candidate_ids_by_meal: dict[str, set[str]] = {
         meal: {
             recipe_id
-            for recipe_id, recipe in recipes_by_id.items()
+            for recipe_id, recipe in candidate_recipes_by_id.items()
             if recipe.get("meal_type") == meal
         }
         for meal in MEAL_TYPES
@@ -303,14 +388,19 @@ async def preview_meal_plan(
         {
             "id": recipe_id,
             "title": recipe.get("title", ""),
+            "ingredients": recipe.get("ingredients") or [],
             "meal_type": recipe.get("meal_type", ""),
             "dietary_preferences": recipe.get("dietary_preferences") or [],
             "cuisine": recipe.get("cuisine"),
             "prep_time_minutes": recipe.get("prep_time_minutes"),
         }
-        for recipe_id, recipe in recipes_by_id.items()
+        for recipe_id, recipe in candidate_recipes_by_id.items()
     ]
-    assignments = await recommend_meal_plan(eligible_slots, model_recipes)
+    assignments = await recommend_meal_plan(
+        eligible_slots,
+        model_recipes,
+        selected_preferences,
+    )
 
     eligible_slot_keys = {
         (slot["date"], slot["meal"]) for slot in eligible_slots
