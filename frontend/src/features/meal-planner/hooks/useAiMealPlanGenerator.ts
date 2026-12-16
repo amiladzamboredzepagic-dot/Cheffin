@@ -3,10 +3,21 @@ import { dateKey } from '../calendarDates'
 import type { Meal, MealPlannerRecipe } from '../mealPlanner.data'
 import {
   useAiMealPlanMutations,
+  type AiMealPlanPreferences,
   type AiMealPlanSuggestion,
 } from './useAiMealPlanMutations'
 
 export function useAiMealPlanGenerator(week: Date[]) {
+  const [preferences, setPreferences] = useState<AiMealPlanPreferences>({
+    breakfastStyle: null,
+    lunchPreference: null,
+    dinnerPreference: null,
+    allergies: [],
+    dietaryPattern: null,
+  })
+  const [previewPreferences, setPreviewPreferences] = useState<
+    AiMealPlanPreferences | undefined
+  >()
   const [generationError, setGenerationError] = useState(false)
   const [applicationError, setApplicationError] = useState(false)
   const [regenerationError, setRegenerationError] = useState<
@@ -25,10 +36,25 @@ export function useAiMealPlanGenerator(week: Date[]) {
   const [generatedMealCount, setGeneratedMealCount] = useState<number | null>(
     null,
   )
-  const { previewAiMealPlan, applyAiMealPlan, previewLoading, applyLoading } =
-    useAiMealPlanMutations()
+  const {
+    previewAiMealPlan,
+    applyAiMealPlan,
+    preferenceOptions,
+    preferenceOptionsLoading,
+    preferenceOptionsError,
+    previewLoading,
+    applyLoading,
+  } = useAiMealPlanMutations()
 
-  async function handleGenerate() {
+  async function handleGenerate(): Promise<boolean> {
+    const selectedPreferences =
+      preferences.breakfastStyle ||
+      preferences.lunchPreference ||
+      preferences.dinnerPreference ||
+      preferences.allergies.length > 0 ||
+      preferences.dietaryPattern
+        ? preferences
+        : undefined
     setGenerationError(false)
     setApplicationError(false)
     setRegenerationError(null)
@@ -37,13 +63,17 @@ export function useAiMealPlanGenerator(week: Date[]) {
     try {
       const startDate = dateKey(week[0])
       const endDate = dateKey(week[6])
-      const result = await previewAiMealPlan(startDate, endDate)
-      setGeneratedMealCount(result.length === 0 ? 0 : null)
+      const result = await previewAiMealPlan(startDate, endDate, {
+        preferences: selectedPreferences,
+      })
+      setPreviewPreferences(selectedPreferences)
       setPreviewWeek({ startDate, endDate })
-      setSuggestions(result.length === 0 ? null : result)
+      setSuggestions(result)
+      return true
     } catch (error) {
       console.error('Failed to generate an AI meal plan:', error)
       setGenerationError(true)
+      return false
     }
   }
 
@@ -125,13 +155,20 @@ export function useAiMealPlanGenerator(week: Date[]) {
     const dateString = dateKey(date)
     const slot = `${dateString}:${meal}`
     const recipeId = removedSuggestions[slot]
-    if (!previewWeek || !recipeId || previewLoading || applyLoading) return
+    if (!previewWeek || previewLoading || applyLoading) return
     setRegenerationError(null)
     try {
       const result = await previewAiMealPlan(
         previewWeek.startDate,
         previewWeek.endDate,
-        { date: dateString, meal, recipeId },
+        {
+          replacement: {
+            date: dateString,
+            meal,
+            ...(recipeId ? { recipeId } : {}),
+          },
+          preferences: previewPreferences,
+        },
       )
       if (result.length !== 1) {
         if (result.length === 0) {
@@ -142,7 +179,17 @@ export function useAiMealPlanGenerator(week: Date[]) {
           'Generating a replacement returned multiple suggestions',
         )
       }
-      setSuggestions((current) => (current ? [...current, result[0]] : current))
+      setSuggestions((current) =>
+        current
+          ? [
+              ...current.filter(
+                (suggestion) =>
+                  suggestion.date !== dateString || suggestion.meal !== meal,
+              ),
+              result[0],
+            ]
+          : current,
+      )
       setRemovedSuggestions((current) => {
         const updated = { ...current }
         delete updated[slot]
@@ -160,10 +207,16 @@ export function useAiMealPlanGenerator(week: Date[]) {
       setApplicationError(false)
       setRegenerationError(null)
       setRemovedSuggestions({})
+      setPreviewPreferences(undefined)
     }
   }
 
   return {
+    preferences,
+    setPreferences,
+    preferenceOptions,
+    preferenceOptionsLoading,
+    preferenceOptionsError,
     generationError,
     applicationError,
     regenerationError,

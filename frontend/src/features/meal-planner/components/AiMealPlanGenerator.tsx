@@ -13,6 +13,7 @@ import type {
 import { AiMealPlanPreviewDialog } from './AiMealPlanPreviewDialog'
 import { useAiMealPlanGenerator } from '../hooks/useAiMealPlanGenerator'
 import { MealPickerDialog } from './MealPickerDialog'
+import { AiMealPlanGenerationDialog } from './AiMealPlanGenerationDialog'
 
 interface AiMealPlanGeneratorProps {
   week: Date[]
@@ -28,11 +29,17 @@ export function AiMealPlanGenerator({
   onViewRecipe,
 }: AiMealPlanGeneratorProps) {
   const { t } = useTranslation()
+  const [generationDialogOpen, setGenerationDialogOpen] = useState(false)
   const [manualMealTarget, setManualMealTarget] = useState<{
     date: Date
     meal: Meal
   } | null>(null)
   const {
+    preferences,
+    setPreferences,
+    preferenceOptions,
+    preferenceOptionsLoading,
+    preferenceOptionsError,
     generationError,
     applicationError,
     regenerationError,
@@ -55,12 +62,16 @@ export function AiMealPlanGenerator({
     setManualMealTarget(null)
   }
 
+  async function generatePlanFromDialog() {
+    if (await handleGenerate()) setGenerationDialogOpen(false)
+  }
+
   return (
     <Flex direction="column" align="flex-start" gap={0} sx={{ minWidth: 0 }}>
       <ActionButton
         type="button"
         kind="secondary"
-        onClick={() => void handleGenerate()}
+        onClick={() => setGenerationDialogOpen(true)}
         disabled={previewLoading || applyLoading}
         aria-label={t('mealPlanner.generateMealPlan')}
         sx={{ px: '19px', gap: '9px', height: { xs: 40, sm: 46 } }}
@@ -75,23 +86,27 @@ export function AiMealPlanGenerator({
           </>
         }
       />
-      {generationError && (
-        <StatusAlert severity="error" sx={{ mt: 1 }}>
-          {t('mealPlanner.generateMealPlanError')}
+      {generatedMealCount !== null && generatedMealCount > 0 && (
+        <StatusAlert severity="success" sx={{ mt: 1 }}>
+          {t('mealPlanner.generateMealPlanSuccess', {
+            count: generatedMealCount,
+          })}
         </StatusAlert>
       )}
-      {generatedMealCount !== null && (
-        <StatusAlert
-          severity={generatedMealCount > 0 ? 'success' : 'info'}
-          sx={{ mt: 1 }}
-        >
-          {generatedMealCount > 0
-            ? t('mealPlanner.generateMealPlanSuccess', {
-                count: generatedMealCount,
-              })
-            : t('mealPlanner.generateMealPlanNoMeals')}
-        </StatusAlert>
-      )}
+      <AiMealPlanGenerationDialog
+        open={generationDialogOpen}
+        preferences={preferences}
+        preferenceOptions={preferenceOptions}
+        preferenceOptionsLoading={preferenceOptionsLoading}
+        preferenceOptionsError={Boolean(preferenceOptionsError)}
+        generationError={generationError}
+        generating={previewLoading}
+        onPreferencesChange={setPreferences}
+        onClose={() => {
+          if (!previewLoading) setGenerationDialogOpen(false)
+        }}
+        onGenerate={() => void generatePlanFromDialog()}
+      />
       <AiMealPlanPreviewDialog
         open={suggestions !== null}
         suggestions={suggestions}

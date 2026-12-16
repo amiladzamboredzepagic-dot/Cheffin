@@ -149,6 +149,9 @@ test('calendar renders active navigation and no shopping list', async () => {
     assert.match(markup, /aria-label="Next week"/)
     assert.match(markup, /aria-label="Calendar view"/)
     assert.match(markup, /Generate with AI/)
+    assert.doesNotMatch(markup, /Meal preferences \(optional\)/)
+    assert.doesNotMatch(markup, /Breakfast style/)
+    assert.doesNotMatch(markup, /Dinner preference/)
     assert.match(markup, /disabled=""[^>]*>[^<]*(?:<[^>]+>)*.*Clear all meals/)
     assert.ok(
       markup.indexOf('aria-label="Generate with AI"') <
@@ -157,6 +160,75 @@ test('calendar renders active navigation and no shopping list', async () => {
           markup.indexOf('aria-label="Meal planner calendar"'),
     )
     assert.doesNotMatch(markup, /shopping list/i)
+
+    const { AiMealPlanPreferences } = await server.ssrLoadModule(
+      '/src/features/meal-planner/components/AiMealPlanPreferences.tsx',
+    )
+    const preferencesMarkup = renderToStaticMarkup(
+      createElement(
+        ThemeProvider,
+        { theme: createAppTheme('light') },
+        createElement(AiMealPlanPreferences, {
+          preferences: {
+            breakfastStyle: null,
+            lunchPreference: null,
+            dinnerPreference: null,
+            allergies: [],
+            dietaryPattern: null,
+          },
+          options: {
+            title: 'Meal preferences (optional)',
+            description:
+              'Preferences guide suggestions; results depend on your recipes.',
+            breakfastLabel: 'Breakfast style',
+            lunchLabel: 'Lunch preference',
+            dinnerLabel: 'Dinner preference',
+            allergiesLabel: 'Allergies to exclude',
+            allergiesNoneLabel: 'No allergies selected',
+            allergySafetyNote:
+              'AI suggestions are not guaranteed allergen-safe.',
+            dietaryPatternLabel: 'Dietary pattern',
+            noneLabel: 'No preference',
+            breakfastStyles: [
+              { value: 'sweet', label: 'Sweet' },
+              { value: 'savory', label: 'Savory' },
+            ],
+            proteinPreferences: [
+              { value: 'chicken', label: 'Chicken' },
+              { value: 'beef', label: 'Beef' },
+              { value: 'fish', label: 'Fish' },
+              { value: 'vegetarian', label: 'Vegetarian' },
+            ],
+            allergies: [
+              { value: 'milk', label: 'Milk/Dairy' },
+              { value: 'eggs', label: 'Eggs' },
+              { value: 'fish', label: 'Fish' },
+              { value: 'shellfish', label: 'Shellfish' },
+              { value: 'peanut', label: 'Peanuts' },
+              { value: 'tree_nuts', label: 'Tree nuts' },
+              { value: 'wheat_gluten', label: 'Wheat/Gluten' },
+              { value: 'soy', label: 'Soy' },
+              { value: 'sesame', label: 'Sesame' },
+            ],
+            dietaryPatterns: [
+              { value: 'omnivore', label: 'Omnivore' },
+              { value: 'vegetarian', label: 'Vegetarian' },
+              { value: 'vegan', label: 'Vegan' },
+              { value: 'pescatarian', label: 'Pescatarian' },
+            ],
+          },
+          onChange: () => {},
+          disabled: false,
+        }),
+      ),
+    )
+    assert.match(preferencesMarkup, /Meal preferences \(optional\)/)
+    assert.match(preferencesMarkup, /Breakfast style/)
+    assert.match(preferencesMarkup, /Lunch preference/)
+    assert.match(preferencesMarkup, /Dinner preference/)
+    assert.match(preferencesMarkup, /Allergies to exclude/)
+    assert.match(preferencesMarkup, /not guaranteed allergen-safe/)
+    assert.match(preferencesMarkup, /Dietary pattern/)
 
     const { MealPlannerWeekView } = await server.ssrLoadModule(
       '/src/features/meal-planner/components/MealPlannerWeekView.tsx',
@@ -264,24 +336,25 @@ test('calendar renders active navigation and no shopping list', async () => {
     )
     const replacementMarkup = renderToStaticMarkup(
       createElement(AiMealPlanPreviewCalendar, {
-        week,
+        week: [selectedDate],
         today: selectedDate,
         plannedMeals,
         suggestions: [],
         applying: false,
         regenerating: false,
-        regenerableSlots: new Set(['2026-11-04:lunch']),
+        regenerableSlots: new Set(),
         onViewRecipe: () => {},
         onRemoveSuggestion: () => {},
         onRegenerate: () => {},
         onAddMeal: () => {},
       }),
     )
-    assert.equal((replacementMarkup.match(/Suggest another/g) ?? []).length, 2)
+    assert.equal((replacementMarkup.match(/Suggest another/g) ?? []).length, 6)
     assert.match(replacementMarkup, /Suggest another Lunch for/)
     assert.match(replacementMarkup, /Choose a recipe/)
     assert.match(replacementMarkup, /aria-label="Choose a recipe for Lunch on/)
     assert.doesNotMatch(replacementMarkup, /Add meal/)
+    assert.doesNotMatch(replacementMarkup, /No meal planned/)
 
     const { AuthContext } = await server.ssrLoadModule(
       '/src/context/auth-context.ts',

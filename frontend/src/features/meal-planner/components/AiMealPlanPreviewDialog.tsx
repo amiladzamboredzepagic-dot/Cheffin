@@ -5,7 +5,13 @@ import { ActionButton } from '../../../components/ui/actions/ActionButton'
 import { StatusAlert } from '../../../components/ui/feedback/StatusAlert'
 import { Flex } from '../../../components/ui/layout/Flex'
 import { GenericModal } from '../../../components/ui/modals/GenericModal'
-import type { Meal, PlannedMealRecipe, PlannedMeals } from '../mealPlanner.data'
+import { dateKey } from '../calendarDates'
+import {
+  meals,
+  type Meal,
+  type PlannedMealRecipe,
+  type PlannedMeals,
+} from '../mealPlanner.data'
 import type { AiMealPlanSuggestion } from '../hooks/useAiMealPlanMutations'
 import { AiMealPlanPreviewCalendar } from './AiMealPlanPreviewCalendar'
 
@@ -48,6 +54,9 @@ export function AiMealPlanPreviewDialog({
 }: AiMealPlanPreviewDialogProps) {
   const { t } = useTranslation()
   const suggestionCount = suggestions?.length ?? 0
+  const hasEmptySlots = week.some((date) =>
+    meals.some((meal) => !plannedMeals[dateKey(date)]?.[meal]),
+  )
 
   return (
     <GenericModal
@@ -119,7 +128,11 @@ export function AiMealPlanPreviewDialog({
           )}
           {suggestionCount === 0 && (
             <StatusAlert severity="info">
-              {t('mealPlanner.aiPlanNoSuggestions')}
+              {t(
+                hasEmptySlots
+                  ? 'mealPlanner.aiPlanNoSuggestions'
+                  : 'mealPlanner.generateMealPlanNoMeals',
+              )}
             </StatusAlert>
           )}
         </Flex>

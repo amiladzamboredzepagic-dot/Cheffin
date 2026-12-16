@@ -1,7 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import { CalendarScroll } from '../MealPlannerPage.styles'
 import { dateKey } from '../calendarDates'
-import type { Meal, PlannedMealRecipe, PlannedMeals } from '../mealPlanner.data'
+import {
+  meals,
+  type Meal,
+  type PlannedMealRecipe,
+  type PlannedMeals,
+} from '../mealPlanner.data'
 import type { AiMealPlanSuggestion } from '../hooks/useAiMealPlanMutations'
 import { MealPlannerWeekView } from './MealPlannerWeekView'
 
@@ -51,6 +56,15 @@ export function AiMealPlanPreviewCalendar({
   const suggestedSlots = new Set(
     suggestions.map(({ date, meal }) => `${date}:${meal}`),
   )
+  const actionableSlots = new Set(regenerableSlots)
+  for (const date of week) {
+    const dateString = dateKey(date)
+    for (const meal of meals) {
+      if (!previewMeals[dateString]?.[meal]) {
+        actionableSlots.add(`${dateString}:${meal}`)
+      }
+    }
+  }
 
   return (
     <CalendarScroll
@@ -70,7 +84,7 @@ export function AiMealPlanPreviewCalendar({
         removingMeal={applying || regenerating}
         previewMode
         suggestedSlots={suggestedSlots}
-        regenerableSlots={regenerableSlots}
+        regenerableSlots={actionableSlots}
         onRegenerate={onRegenerate}
         regenerating={applying || regenerating}
       />
