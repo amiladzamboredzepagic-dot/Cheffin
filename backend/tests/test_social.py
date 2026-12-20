@@ -245,6 +245,61 @@ class SocialMutationTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertIsNotNone(anonymous.errors)
 
+    async def test_my_followers_returns_profiles_of_followers(self) -> None:
+        owner_id = str(ObjectId())
+        first_id = ObjectId()
+        second_id = ObjectId()
+        database = FakeDatabase([first_id, second_id])
+        database.users.users[0].update(
+            {"first_name": "Ava", "last_name": "Cook", "profile_image": "ava.png"}
+        )
+        database.users.users[1].update(
+            {"first_name": "Maya", "last_name": "Green", "profile_image": None}
+        )
+        now = datetime.now(timezone.utc)
+        database.user_follows.relations = [
+            {
+                "follower_id": str(first_id),
+                "followed_id": owner_id,
+                "created_at": now - timedelta(days=1),
+            },
+            {
+                "follower_id": str(second_id),
+                "followed_id": owner_id,
+                "created_at": now,
+            },
+        ]
+        query = """
+            query MyFollowers {
+              myFollowers { id firstName lastName profileImage }
+            }
+        """
+
+        with patch("app.graphql.social.get_database", return_value=database):
+            result = await schema.execute(
+                query,
+                context_value=SimpleNamespace(user={"sub": owner_id}),
+            )
+
+        self.assertIsNone(result.errors)
+        self.assertEqual(
+            result.data["myFollowers"],
+            [
+                {
+                    "id": str(second_id),
+                    "firstName": "Maya",
+                    "lastName": "Green",
+                    "profileImage": None,
+                },
+                {
+                    "id": str(first_id),
+                    "firstName": "Ava",
+                    "lastName": "Cook",
+                    "profileImage": "ava.png",
+                },
+            ],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
