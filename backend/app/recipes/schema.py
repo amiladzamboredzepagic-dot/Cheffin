@@ -170,6 +170,8 @@ class UserProfile:
     last_name: str | None
     profile_image: str | None
     is_mine: bool
+    is_following: bool
+    followers_count: int
     recipes: list[PublicRecipe]
 
 
@@ -361,6 +363,16 @@ class Query:
         if user is None:
             return None
         canonical_id = str(user["_id"])
+        follows = database["user_follows"]
+        is_following = canonical_id != viewer_id and (
+            await follows.find_one(
+                {"follower_id": viewer_id, "followed_id": canonical_id}
+            )
+            is not None
+        )
+        followers_count = await follows.count_documents(
+            {"followed_id": canonical_id}
+        )
         cursor = database["recipes"].find(
             {"owner_id": canonical_id, "is_private": False}
         ).sort("created_at", -1)
@@ -370,6 +382,8 @@ class Query:
             last_name=user.get("last_name"),
             profile_image=user.get("profile_image"),
             is_mine=canonical_id == viewer_id,
+            is_following=is_following,
+            followers_count=followers_count,
             recipes=[to_public_recipe(document, viewer_id) async for document in cursor],
         )
 

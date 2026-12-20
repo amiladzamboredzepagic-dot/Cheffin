@@ -41,6 +41,12 @@ class FakeRecipeCollection:
             None,
         )
 
+    async def count_documents(self, query: dict) -> int:
+        return sum(
+            all(document.get(key) == value for key, value in query.items())
+            for document in self.documents
+        )
+
     def find(self, query: dict) -> "FakeRecipeCursor":
         return FakeRecipeCursor(
             [
@@ -117,6 +123,12 @@ class FakeUserMetadataCollection:
             None,
         )
 
+    async def count_documents(self, query: dict) -> int:
+        return sum(
+            all(document.get(key) == value for key, value in query.items())
+            for document in self.documents
+        )
+
     async def update_one(
         self,
         query: dict,
@@ -140,6 +152,7 @@ class FakeDatabase:
         self.dietary_preferences = FakeUserMetadataCollection()
         self.cuisines = FakeUserMetadataCollection()
         self.users = FakeRecipeCollection()
+        self.user_follows = FakeUserMetadataCollection()
         self.meal_plan_entries = FakeRecipeCollection()
 
     def __getitem__(self, collection_name: str):
@@ -153,6 +166,8 @@ class FakeDatabase:
             return self.cuisines
         if collection_name == "users":
             return self.users
+        if collection_name == "user_follows":
+            return self.user_follows
         if collection_name == "meal_plan_entries":
             return self.meal_plan_entries
         raise AssertionError(f"Unexpected collection: {collection_name}")
@@ -883,6 +898,10 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
             "profile_image": "data:image/png;base64,example",
             "email": "private@example.test",
         }]
+        database.user_follows.documents = [
+            {"follower_id": "viewer", "followed_id": str(creator_id)},
+            {"follower_id": "another-viewer", "followed_id": str(creator_id)},
+        ]
         base = {
             "description": "A recipe",
             "ingredients": ["beans"],
@@ -901,7 +920,7 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
         query = """
             query Profile($id: String!) {
               userProfile(userId: $id) {
-                id firstName lastName profileImage isMine
+                id firstName lastName profileImage isMine isFollowing followersCount
                 recipes { title isMine }
               }
             }
@@ -940,10 +959,14 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
             "lastName": "Cook",
             "profileImage": "data:image/png;base64,example",
             "isMine": False,
+            "isFollowing": True,
+            "followersCount": 2,
             "recipes": [{"title": "Public", "isMine": False}],
         })
         self.assertIsNone(owner.errors)
         self.assertTrue(owner.data["userProfile"]["isMine"])
+        self.assertFalse(owner.data["userProfile"]["isFollowing"])
+        self.assertEqual(owner.data["userProfile"]["followersCount"], 2)
         self.assertEqual(owner.data["userProfile"]["recipes"], [{"title": "Public", "isMine": True}])
         self.assertIsNotNone(anonymous.errors)
         self.assertIsNone(invalid.data["userProfile"])

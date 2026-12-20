@@ -1,6 +1,7 @@
 import strawberry
 
 from app.graphql.admin import AdminQuery
+from app.graphql.social import SocialMutation
 from app.graphql.youtube import YoutubeMutation
 from app.meal_planner.schema import MealPlannerMutation, MealPlannerQuery
 from app.recipes.schema import Mutation as RecipeMutation
@@ -13,7 +14,7 @@ class Query(RecipeQuery, MealPlannerQuery, AdminQuery):
 
 
 @strawberry.type
-class Mutation(RecipeMutation, MealPlannerMutation, YoutubeMutation):
+class Mutation(RecipeMutation, MealPlannerMutation, SocialMutation, YoutubeMutation):
     pass
 
 
