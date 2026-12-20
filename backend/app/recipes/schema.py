@@ -153,6 +153,7 @@ class PublicRecipe:
     photo_content_type: str | None
     photo_base64: str | None
     is_mine: bool
+    is_followed: bool
     nutrition: RecipeNutrition | None
 
 
@@ -198,7 +199,11 @@ class UserProfile:
         return await get_social_users(database, follower_ids)
 
 
-def to_public_recipe(document: dict[str, Any], owner_id: str | None) -> PublicRecipe:
+def to_public_recipe(
+    document: dict[str, Any],
+    owner_id: str | None,
+    followed_owner_ids: set[str] | None = None,
+) -> PublicRecipe:
     photo = document.get("photo")
     return PublicRecipe(
         id=str(document["_id"]),
@@ -216,6 +221,11 @@ def to_public_recipe(document: dict[str, Any], owner_id: str | None) -> PublicRe
         photo_content_type=photo["content_type"] if photo else None,
         photo_base64=b64encode(photo["data"]).decode("ascii") if photo else None,
         is_mine=owner_id is not None and document.get("owner_id") == owner_id,
+        is_followed=(
+            owner_id is not None
+            and followed_owner_ids is not None
+            and document.get("owner_id") in followed_owner_ids
+        ),
         nutrition=to_recipe_nutrition(document.get("nutrition")),
     )
 
@@ -365,10 +375,28 @@ class Query:
         owner_id = user.get("sub") if isinstance(user, dict) else None
         if not isinstance(owner_id, str) or not owner_id:
             owner_id = None
-        cursor = get_database()["recipes"].find(
+        database = get_database()
+        followed_owner_ids = (
+            {
+                relation["followed_id"]
+                async for relation in database["user_follows"].find(
+                    {"follower_id": owner_id}
+                )
+            }
+            if owner_id is not None
+            else set()
+        )
+        cursor = database["recipes"].find(
             {"is_private": False}
         ).sort("created_at", -1)
-        return [to_public_recipe(document, owner_id) async for document in cursor]
+        recipes = [document async for document in cursor]
+        recipes.sort(
+            key=lambda document: document.get("owner_id") not in followed_owner_ids
+        )
+        return [
+            to_public_recipe(document, owner_id, followed_owner_ids)
+            for document in recipes
+        ]
 
     @strawberry.field
     async def user_profile(
@@ -407,7 +435,14 @@ class Query:
             is_mine=canonical_id == viewer_id,
             is_following=is_following,
             followers_count=followers_count,
-            recipes=[to_public_recipe(document, viewer_id) async for document in cursor],
+            recipes=[
+                to_public_recipe(
+                    document,
+                    viewer_id,
+                    {canonical_id} if is_following else set(),
+                )
+                async for document in cursor
+            ],
         )
 
     @strawberry.field

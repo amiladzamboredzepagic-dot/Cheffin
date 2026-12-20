@@ -830,6 +830,7 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_public_recipes_identifies_ownership_for_current_viewer(self) -> None:
         database = FakeDatabase()
+        now = datetime.now(timezone.utc)
         base_recipe = {
             "description": "A recipe",
             "ingredients": ["beans"],
@@ -838,11 +839,12 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
             "servings": 2,
             "meal_type": "lunch",
             "photo": None,
-            "created_at": datetime.now(timezone.utc),
+            "created_at": now,
         }
         database.recipes.documents = [
             {
                 **base_recipe,
+                "created_at": now,
                 "_id": ObjectId(),
                 "owner_id": "owner-1",
                 "title": "Mine",
@@ -850,6 +852,7 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
             },
             {
                 **base_recipe,
+                "created_at": now - timedelta(days=2),
                 "_id": ObjectId(),
                 "owner_id": "owner-2",
                 "title": "Other",
@@ -857,6 +860,7 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
             },
             {
                 **base_recipe,
+                "created_at": now - timedelta(days=1),
                 "_id": ObjectId(),
                 "title": "No owner",
                 "is_private": False,
@@ -869,7 +873,10 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
                 "is_private": True,
             },
         ]
-        query = "{ publicRecipes { title isMine } }"
+        database.user_follows.documents = [
+            {"follower_id": "owner-1", "followed_id": "owner-2"}
+        ]
+        query = "{ publicRecipes { title isMine isFollowed } }"
 
         with patch("app.recipes.schema.get_database", return_value=database):
             owner = await schema.execute(
@@ -881,15 +888,21 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertIsNone(owner.errors)
         self.assertEqual(
-            {
-                recipe["title"]: recipe["isMine"]
-                for recipe in owner.data["publicRecipes"]
-            },
-            {"Mine": True, "Other": False, "No owner": False},
+            owner.data["publicRecipes"],
+            [
+                {"title": "Other", "isMine": False, "isFollowed": True},
+                {"title": "Mine", "isMine": True, "isFollowed": False},
+                {"title": "No owner", "isMine": False, "isFollowed": False},
+            ],
         )
         self.assertIsNone(anonymous.errors)
-        self.assertTrue(
-            all(not recipe["isMine"] for recipe in anonymous.data["publicRecipes"])
+        self.assertEqual(
+            anonymous.data["publicRecipes"],
+            [
+                {"title": "Mine", "isMine": False, "isFollowed": False},
+                {"title": "No owner", "isMine": False, "isFollowed": False},
+                {"title": "Other", "isMine": False, "isFollowed": False},
+            ],
         )
 
     async def test_creator_profile_requires_auth_and_only_lists_published_recipes(self) -> None:
