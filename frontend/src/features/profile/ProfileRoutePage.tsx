@@ -51,7 +51,11 @@ export function ProfileRoutePage() {
   if (viewerId?.toLowerCase() === userId.toLowerCase()) {
     return <ProfilePage userId={userId} activeTab={tab} />
   }
-  if (tab !== PROFILE_TABS.recipes && tab !== PROFILE_TABS.following) {
+  if (
+    tab !== PROFILE_TABS.recipes &&
+    tab !== PROFILE_TABS.following &&
+    tab !== PROFILE_TABS.followers
+  ) {
     return (
       <Navigate to={profileTabPath(userId, PROFILE_TABS.recipes)} replace />
     )
@@ -64,7 +68,10 @@ function CreatorProfile({
   activeTab,
 }: {
   userId: string
-  activeTab: typeof PROFILE_TABS.recipes | typeof PROFILE_TABS.following
+  activeTab:
+    | typeof PROFILE_TABS.recipes
+    | typeof PROFILE_TABS.following
+    | typeof PROFILE_TABS.followers
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -136,6 +143,10 @@ function CreatorProfile({
                 value: PROFILE_TABS.following,
                 label: t('profile.followingTab'),
               },
+              {
+                value: PROFILE_TABS.followers,
+                label: t('profile.followers'),
+              },
             ]}
             onChange={(tab) => navigate(profileTabPath(profile.id, tab))}
             ariaLabel={t('profile.contentTabs')}
@@ -153,7 +164,7 @@ function CreatorProfile({
                 loading={false}
                 isOwnProfile={false}
               />
-            ) : (
+            ) : activeTab === PROFILE_TABS.following ? (
               <ProfileConnectionsPanel
                 users={profile.following}
                 loading={false}
@@ -162,6 +173,18 @@ function CreatorProfile({
                   name: displayName,
                 })}
                 emptyMessage={t('profile.creatorNoFollowing')}
+                errorMessage={t('profile.loadError')}
+                eyebrow={t('profile.creatorEyebrow')}
+              />
+            ) : (
+              <ProfileConnectionsPanel
+                users={profile.followers}
+                loading={false}
+                error={false}
+                title={t('profile.creatorFollowersTitle', {
+                  name: displayName,
+                })}
+                emptyMessage={t('profile.creatorNoFollowers')}
                 errorMessage={t('profile.loadError')}
                 eyebrow={t('profile.creatorEyebrow')}
               />

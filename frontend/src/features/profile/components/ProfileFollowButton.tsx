@@ -28,9 +28,15 @@ export function ProfileFollowButton({
   onFollowChange: (following: boolean) => void
 }) {
   const { t } = useTranslation()
-  const [followUser, { loading: followLoading }] = useMutation(FOLLOW_USER)
-  const [unfollowUser, { loading: unfollowLoading }] =
-    useMutation(UNFOLLOW_USER)
+  const [followUser, { loading: followLoading }] = useMutation(FOLLOW_USER, {
+    refetchQueries: ['UserProfile'],
+  })
+  const [unfollowUser, { loading: unfollowLoading }] = useMutation(
+    UNFOLLOW_USER,
+    {
+      refetchQueries: ['UserProfile'],
+    },
+  )
   const [error, setError] = useState(false)
   const loading = followLoading || unfollowLoading
 

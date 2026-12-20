@@ -575,6 +575,8 @@
     "noCreatorRecipes": "Hier gibt es noch keine veröffentlichten Rezepte.",
     "creatorFollowingTitle": "Personen, denen {{name}} folgt",
     "creatorNoFollowing": "Dieser Rezeptautor folgt noch niemandem.",
+    "creatorFollowersTitle": "Personen, die {{name}} folgen",
+    "creatorNoFollowers": "Dieser Rezeptautor hat noch keine Follower.",
     "loading": "Profil wird geladen",
     "loadError": "Dieses Profil konnte nicht geladen werden. Bitte versuche es erneut.",
     "notFound": "Dieses Profil wurde nicht gefunden.",

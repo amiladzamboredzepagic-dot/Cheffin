@@ -11,6 +11,7 @@ interface UserProfile {
   isFollowing: boolean
   followersCount: number
   following: ProfileConnectionUser[]
+  followers: ProfileConnectionUser[]
   recipes: ProfileRecipe[]
 }
 
@@ -24,6 +25,12 @@ const USER_PROFILE = gql`
       isFollowing
       followersCount
       following {
+        id
+        firstName
+        lastName
+        profileImage
+      }
+      followers {
         id
         firstName
         lastName

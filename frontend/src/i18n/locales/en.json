@@ -575,6 +575,8 @@
     "noCreatorRecipes": "This creator has no published recipes yet.",
     "creatorFollowingTitle": "People {{name}} follows",
     "creatorNoFollowing": "This creator isn't following anyone yet.",
+    "creatorFollowersTitle": "People who follow {{name}}",
+    "creatorNoFollowers": "This creator doesn't have any followers yet.",
     "loading": "Loading profile",
     "loadError": "We couldn't load this profile. Please try again.",
     "notFound": "This profile could not be found.",
