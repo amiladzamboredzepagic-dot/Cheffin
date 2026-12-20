@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -7,12 +8,43 @@ from bson import ObjectId
 from app.graphql.schema import schema
 
 
+class FakeCursor:
+    def __init__(self, documents: list[dict]) -> None:
+        self.documents = documents
+
+    def sort(self, key: str, direction: int) -> "FakeCursor":
+        self.documents.sort(
+            key=lambda document: document[key],
+            reverse=direction < 0,
+        )
+        return self
+
+    def __aiter__(self):
+        return self._iterate()
+
+    async def _iterate(self):
+        for document in self.documents:
+            yield document
+
+
 class FakeUsersCollection:
     def __init__(self, user_ids: list[ObjectId]) -> None:
-        self.users = [{"_id": user_id} for user_id in user_ids]
+        self.users = [
+            {
+                "_id": user_id,
+                "first_name": None,
+                "last_name": None,
+                "profile_image": None,
+            }
+            for user_id in user_ids
+        ]
 
     async def find_one(self, query: dict) -> dict | None:
         return next((user for user in self.users if user["_id"] == query["_id"]), None)
+
+    def find(self, query: dict, projection: dict | None = None) -> FakeCursor:
+        user_ids = query["_id"]["$in"]
+        return FakeCursor([user for user in self.users if user["_id"] in user_ids])
 
 
 class FakeFollowCollection:
@@ -27,6 +59,17 @@ class FakeFollowCollection:
                 if all(relation.get(key) == value for key, value in query.items())
             ),
             None,
+        )
+
+    def find(self, query: dict) -> FakeCursor:
+        return FakeCursor(
+            [
+                relation
+                for relation in self.relations
+                if all(
+                    relation.get(key) == value for key, value in query.items()
+                )
+            ]
         )
 
     async def update_one(
@@ -141,6 +184,66 @@ class SocialMutationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(missing_user.errors)
         self.assertIsNotNone(invalid_id.errors)
         self.assertEqual(database.user_follows.relations, [])
+
+    async def test_my_following_returns_followed_profiles_newest_first(self) -> None:
+        viewer_id = str(ObjectId())
+        first_id = ObjectId()
+        second_id = ObjectId()
+        database = FakeDatabase([first_id, second_id])
+        database.users.users[0].update(
+            {"first_name": "Ava", "last_name": "Cook", "profile_image": "ava.png"}
+        )
+        database.users.users[1].update(
+            {"first_name": "Maya", "last_name": "Green", "profile_image": None}
+        )
+        now = datetime.now(timezone.utc)
+        database.user_follows.relations = [
+            {
+                "follower_id": viewer_id,
+                "followed_id": str(first_id),
+                "created_at": now - timedelta(days=1),
+            },
+            {
+                "follower_id": viewer_id,
+                "followed_id": str(second_id),
+                "created_at": now,
+            },
+        ]
+        query = """
+            query MyFollowing {
+              myFollowing { id firstName lastName profileImage }
+            }
+        """
+
+        with patch("app.graphql.social.get_database", return_value=database):
+            result = await schema.execute(
+                query,
+                context_value=SimpleNamespace(user={"sub": viewer_id}),
+            )
+            anonymous = await schema.execute(
+                query,
+                context_value=SimpleNamespace(user=None),
+            )
+
+        self.assertIsNone(result.errors)
+        self.assertEqual(
+            result.data["myFollowing"],
+            [
+                {
+                    "id": str(second_id),
+                    "firstName": "Maya",
+                    "lastName": "Green",
+                    "profileImage": None,
+                },
+                {
+                    "id": str(first_id),
+                    "firstName": "Ava",
+                    "lastName": "Cook",
+                    "profileImage": "ava.png",
+                },
+            ],
+        )
+        self.assertIsNotNone(anonymous.errors)
 
 
 if __name__ == "__main__":

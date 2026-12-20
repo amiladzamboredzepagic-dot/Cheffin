@@ -56,3 +56,44 @@ class SocialMutation:
             {"follower_id": follower_id, "followed_id": followed_id}
         )
         return True
+
+
+@strawberry.type
+class FollowedUser:
+    id: str
+    first_name: str | None
+    last_name: str | None
+    profile_image: str | None
+
+
+@strawberry.type
+class SocialQuery:
+    @strawberry.field
+    async def my_following(self, info: strawberry.Info) -> list[FollowedUser]:
+        owner_id = require_owner_id(info)
+        database = get_database()
+        relations = database["user_follows"].find(
+            {"follower_id": owner_id}
+        ).sort("created_at", -1)
+        followed_ids = [
+            relation["followed_id"] async for relation in relations
+        ]
+        if not followed_ids:
+            return []
+
+        valid_ids = [ObjectId(user_id) for user_id in followed_ids if ObjectId.is_valid(user_id)]
+        users = database["users"].find(
+            {"_id": {"$in": valid_ids}},
+            {"first_name": 1, "last_name": 1, "profile_image": 1},
+        )
+        users_by_id = {str(user["_id"]): user async for user in users}
+        return [
+            FollowedUser(
+                id=user_id,
+                first_name=users_by_id[user_id].get("first_name"),
+                last_name=users_by_id[user_id].get("last_name"),
+                profile_image=users_by_id[user_id].get("profile_image"),
+            )
+            for user_id in followed_ids
+            if user_id in users_by_id
+        ]

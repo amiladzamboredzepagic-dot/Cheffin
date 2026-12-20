@@ -33,6 +33,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await database["user_follows"].create_index(
         [("followed_id", 1), ("follower_id", 1)]
     )
+    await database["user_follows"].create_index(
+        [("follower_id", 1), ("created_at", -1)]
+    )
     await database["collections"].create_index(
         [("owner_id", 1), ("normalized_name", 1)],
         unique=True,
