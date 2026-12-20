@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { Tabs } from '../../../components/ui/tabs/Tabs'
 import { ProfileTabPanel } from '../ProfilePage.styles'
-import type { ProfileTab } from '../profile.types'
+import { PROFILE_TABS, type ProfileTab } from '../profileTabs'
 import { ProfileCollectionsPanel } from './ProfileCollectionsPanel'
+import { ProfileFollowingPanel } from './ProfileFollowingPanel'
 import { ProfileRecipesPanel } from './ProfileRecipesPanel'
 import { ProfileSettingsPanel } from './ProfileSettingsPanel'
 import type { MyRecipe } from '../../library/hooks/useMyRecipesQuery'
@@ -41,17 +42,21 @@ export function ProfileContent({
   const { t } = useTranslation()
   const tabs = [
     {
-      value: 'recipes' as const,
+      value: PROFILE_TABS.recipes,
       label: `${t('profile.recipes')} ${publishedRecipes.length}`,
     },
     {
-      value: 'collections' as const,
+      value: PROFILE_TABS.collections,
       label: `${t('profile.collections')} ${collections.length}`,
     },
     ...(isOwnProfile
       ? [
           {
-            value: 'settings' as const,
+            value: PROFILE_TABS.following,
+            label: t('profile.followingTab'),
+          },
+          {
+            value: PROFILE_TABS.settings,
             label: t('profile.settingsTitle'),
           },
         ]
@@ -73,13 +78,13 @@ export function ProfileContent({
         role="tabpanel"
         aria-labelledby={`profile-tab-${activeTab}`}
       >
-        {activeTab === 'recipes' ? (
+        {activeTab === PROFILE_TABS.recipes ? (
           <ProfileRecipesPanel
             recipes={publishedRecipes}
             loading={recipesLoading}
             error={recipesError}
           />
-        ) : activeTab === 'collections' ? (
+        ) : activeTab === PROFILE_TABS.collections ? (
           <ProfileCollectionsPanel
             collections={collections}
             loading={collectionsLoading}
@@ -88,6 +93,8 @@ export function ProfileContent({
             recipesError={collectionRecipesError}
             onCollectionSelect={onCollectionSelect}
           />
+        ) : activeTab === PROFILE_TABS.following ? (
+          <ProfileFollowingPanel />
         ) : (
           <ProfileSettingsPanel />
         )}

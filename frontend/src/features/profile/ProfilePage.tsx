@@ -13,7 +13,7 @@ import { ProfileHeroSection } from './components/ProfileHeroSection'
 import { ProfileIdentityCard } from './components/ProfileIdentityCard'
 import { ProfileLayout } from './ProfilePage.styles'
 import { profileTabPath } from './profilePaths'
-import type { ProfileTab } from './profile.types'
+import { PROFILE_TABS, type ProfileTab } from './profileTabs'
 import type { ProfileEditValues, SavedProfile } from './profile.types'
 import { readSavedProfile, saveProfile } from './profileStorage'
 
@@ -42,7 +42,7 @@ export function ProfilePage({
   } = useMyCollectionsQuery()
   const { recipes: collectionRecipes, error: collectionRecipesError } =
     useCollectionRecipeImagesQuery(
-      activeTab !== 'collections' ||
+      activeTab !== PROFILE_TABS.collections ||
         collectionsLoading ||
         collections.length === 0,
     )

@@ -5,6 +5,7 @@ import {
   ProfileBaseRedirect,
   ProfileRoutePage,
 } from './ProfileRoutePage'
+import { PROFILE_TAB_VALUES } from './profileTabs'
 
 export function getProfileRouteElements() {
   return (
@@ -17,7 +18,7 @@ export function getProfileRouteElements() {
           </ProtectedRoute>
         }
       />
-      {(['recipes', 'collections', 'settings'] as const).map((tab) => (
+      {PROFILE_TAB_VALUES.map((tab) => (
         <Route
           key={tab}
           path={`/profile/${tab}`}

@@ -12,14 +12,14 @@ import { ProfileRecipesPanel } from './components/ProfileRecipesPanel'
 import { ProfilePage } from './ProfilePage'
 import { ProfileLayout, ProfileTabPanel } from './ProfilePage.styles'
 import { profileTabPath } from './profilePaths'
-import type { ProfileTab } from './profile.types'
+import { isProfileTab, PROFILE_TABS, type ProfileTab } from './profileTabs'
 import { useUserProfileQuery } from './useUserProfileQuery'
 
-function isProfileTab(tab: string | undefined): tab is ProfileTab {
-  return tab === 'recipes' || tab === 'collections' || tab === 'settings'
-}
-
-export function OwnProfileRedirect({ tab = 'recipes' }: { tab?: ProfileTab }) {
+export function OwnProfileRedirect({
+  tab = PROFILE_TABS.recipes,
+}: {
+  tab?: ProfileTab
+}) {
   const { t } = useTranslation()
   const { userId } = useAuth()
   if (!userId) {
@@ -35,7 +35,7 @@ export function OwnProfileRedirect({ tab = 'recipes' }: { tab?: ProfileTab }) {
 export function ProfileBaseRedirect() {
   const { userId } = useParams()
   if (!userId) return <Navigate to="/profile" replace />
-  return <Navigate to={profileTabPath(userId, 'recipes')} replace />
+  return <Navigate to={profileTabPath(userId, PROFILE_TABS.recipes)} replace />
 }
 
 export function ProfileRoutePage() {
@@ -43,13 +43,17 @@ export function ProfileRoutePage() {
   const { userId: viewerId } = useAuth()
   if (!userId) return <Navigate to="/profile" replace />
   if (!isProfileTab(tab)) {
-    return <Navigate to={profileTabPath(userId, 'recipes')} replace />
+    return (
+      <Navigate to={profileTabPath(userId, PROFILE_TABS.recipes)} replace />
+    )
   }
   if (viewerId?.toLowerCase() === userId.toLowerCase()) {
     return <ProfilePage userId={userId} activeTab={tab} />
   }
-  if (tab !== 'recipes') {
-    return <Navigate to={profileTabPath(userId, 'recipes')} replace />
+  if (tab !== PROFILE_TABS.recipes) {
+    return (
+      <Navigate to={profileTabPath(userId, PROFILE_TABS.recipes)} replace />
+    )
   }
   return <CreatorProfile userId={userId} />
 }
@@ -118,11 +122,13 @@ function CreatorProfile({ userId }: { userId: string }) {
             value="recipes"
             options={[
               {
-                value: 'recipes',
+                value: PROFILE_TABS.recipes,
                 label: `${t('profile.recipes')} ${profile.recipes.length}`,
               },
             ]}
-            onChange={() => navigate(profileTabPath(profile.id, 'recipes'))}
+            onChange={() =>
+              navigate(profileTabPath(profile.id, PROFILE_TABS.recipes))
+            }
             ariaLabel={t('profile.contentTabs')}
             idPrefix="profile-tab"
             panelId="profile-content"
