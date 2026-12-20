@@ -44,6 +44,9 @@ export function Navbar({ onLogin, onCreateAccount }: NavbarProps) {
             <NavigationLink to="/library">
               {t('navigation.myLibrary')}
             </NavigationLink>
+            <NavigationLink to="/profile">
+              {t('profile.myProfile')}
+            </NavigationLink>
           </>
         )}
       </Flex>
