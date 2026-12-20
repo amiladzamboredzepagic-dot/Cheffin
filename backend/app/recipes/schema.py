@@ -11,6 +11,7 @@ from pymongo.errors import DuplicateKeyError
 
 from app.db.database import get_database
 from app.graphql.auth import require_auth
+from app.graphql.social_types import SocialUser, get_social_users
 from app.recipes.metadata import (
     RECIPE_CUISINES,
     RECIPE_DIETARY_PREFERENCES,
@@ -173,6 +174,17 @@ class UserProfile:
     is_following: bool
     followers_count: int
     recipes: list[PublicRecipe]
+
+    @strawberry.field
+    async def following(self) -> list[SocialUser]:
+        database = get_database()
+        relations = database["user_follows"].find(
+            {"follower_id": self.id}
+        ).sort("created_at", -1)
+        followed_ids = [
+            relation["followed_id"] async for relation in relations
+        ]
+        return await get_social_users(database, followed_ids)
 
 
 def to_public_recipe(document: dict[str, Any], owner_id: str | None) -> PublicRecipe:

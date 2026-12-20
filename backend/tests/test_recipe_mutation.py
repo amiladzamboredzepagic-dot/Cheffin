@@ -20,6 +20,8 @@ class FakeRecipeCollection:
             (
                 any(FakeRecipeCollection.matches(document, clause) for clause in value)
                 if key == "$or"
+                else document.get(key) in value["$in"]
+                if isinstance(value, dict) and "$in" in value
                 else document.get(key) == value
             )
             for key, value in query.items()
@@ -47,12 +49,14 @@ class FakeRecipeCollection:
             for document in self.documents
         )
 
-    def find(self, query: dict) -> "FakeRecipeCursor":
+    def find(
+        self, query: dict, projection: dict | None = None
+    ) -> "FakeRecipeCursor":
         return FakeRecipeCursor(
             [
                 document
                 for document in self.documents
-                if all(document.get(key) == value for key, value in query.items())
+                if self.matches(document, query)
             ]
         )
 
@@ -898,9 +902,23 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
             "profile_image": "data:image/png;base64,example",
             "email": "private@example.test",
         }]
+        followed_user_id = ObjectId()
+        database.users.documents.append(
+            {
+                "_id": followed_user_id,
+                "first_name": "Maya",
+                "last_name": "Green",
+                "profile_image": None,
+            }
+        )
         database.user_follows.documents = [
             {"follower_id": "viewer", "followed_id": str(creator_id)},
             {"follower_id": "another-viewer", "followed_id": str(creator_id)},
+            {
+                "follower_id": str(creator_id),
+                "followed_id": str(followed_user_id),
+                "created_at": datetime.now(timezone.utc),
+            },
         ]
         base = {
             "description": "A recipe",
@@ -921,6 +939,7 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
             query Profile($id: String!) {
               userProfile(userId: $id) {
                 id firstName lastName profileImage isMine isFollowing followersCount
+                following { id firstName lastName profileImage }
                 recipes { title isMine }
               }
             }
@@ -961,6 +980,12 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
             "isMine": False,
             "isFollowing": True,
             "followersCount": 2,
+            "following": [{
+                "id": str(followed_user_id),
+                "firstName": "Maya",
+                "lastName": "Green",
+                "profileImage": None,
+            }],
             "recipes": [{"title": "Public", "isMine": False}],
         })
         self.assertIsNone(owner.errors)
