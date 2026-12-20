@@ -7,13 +7,13 @@ import {
 } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { UserAvatar } from '../../../components/ui/UserAvatar'
-import type { FollowedUser } from '../useMyFollowingQuery'
+import type { ProfileConnectionUser } from '../profile.types'
 
-export function ProfileFollowingList({
+export function ProfileUserList({
   users,
   onSelectUser,
 }: {
-  users: FollowedUser[]
+  users: ProfileConnectionUser[]
   onSelectUser: (userId: string) => void
 }) {
   const { t } = useTranslation()

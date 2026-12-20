@@ -2,6 +2,7 @@ export const PROFILE_TABS = {
   recipes: 'recipes',
   collections: 'collections',
   following: 'following',
+  followers: 'followers',
   settings: 'settings',
 } as const
 

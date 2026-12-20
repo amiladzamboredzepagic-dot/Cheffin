@@ -1,12 +1,6 @@
 import { gql, type TypedDocumentNode } from '@apollo/client'
 import { useQuery } from '@apollo/client/react'
-
-export interface FollowedUser {
-  id: string
-  firstName: string | null
-  lastName: string | null
-  profileImage: string | null
-}
+import type { ProfileConnectionUser } from './profile.types'
 
 const MY_FOLLOWING = gql`
   query MyFollowing {
@@ -17,7 +11,10 @@ const MY_FOLLOWING = gql`
       profileImage
     }
   }
-` as TypedDocumentNode<{ myFollowing: FollowedUser[] }, Record<string, never>>
+` as TypedDocumentNode<
+  { myFollowing: ProfileConnectionUser[] },
+  Record<string, never>
+>
 
 export function useMyFollowingQuery() {
   return useQuery(MY_FOLLOWING, {

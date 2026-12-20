@@ -3,6 +3,7 @@ import { Tabs } from '../../../components/ui/tabs/Tabs'
 import { ProfileTabPanel } from '../ProfilePage.styles'
 import { PROFILE_TABS, type ProfileTab } from '../profileTabs'
 import { ProfileCollectionsPanel } from './ProfileCollectionsPanel'
+import { ProfileFollowersPanel } from './ProfileFollowersPanel'
 import { ProfileFollowingPanel } from './ProfileFollowingPanel'
 import { ProfileRecipesPanel } from './ProfileRecipesPanel'
 import { ProfileSettingsPanel } from './ProfileSettingsPanel'
@@ -56,6 +57,10 @@ export function ProfileContent({
             label: t('profile.followingTab'),
           },
           {
+            value: PROFILE_TABS.followers,
+            label: t('profile.followers'),
+          },
+          {
             value: PROFILE_TABS.settings,
             label: t('profile.settingsTitle'),
           },
@@ -95,6 +100,8 @@ export function ProfileContent({
           />
         ) : activeTab === PROFILE_TABS.following ? (
           <ProfileFollowingPanel />
+        ) : activeTab === PROFILE_TABS.followers ? (
+          <ProfileFollowersPanel />
         ) : (
           <ProfileSettingsPanel />
         )}
