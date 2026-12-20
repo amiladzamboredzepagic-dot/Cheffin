@@ -186,6 +186,17 @@ class UserProfile:
         ]
         return await get_social_users(database, followed_ids)
 
+    @strawberry.field
+    async def followers(self) -> list[SocialUser]:
+        database = get_database()
+        relations = database["user_follows"].find(
+            {"followed_id": self.id}
+        ).sort("created_at", -1)
+        follower_ids = [
+            relation["follower_id"] async for relation in relations
+        ]
+        return await get_social_users(database, follower_ids)
+
 
 def to_public_recipe(document: dict[str, Any], owner_id: str | None) -> PublicRecipe:
     photo = document.get("photo")

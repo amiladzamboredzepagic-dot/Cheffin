@@ -1,6 +1,6 @@
 import unittest
 from base64 import b64encode
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -895,6 +895,8 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
     async def test_creator_profile_requires_auth_and_only_lists_published_recipes(self) -> None:
         database = FakeDatabase()
         creator_id = ObjectId()
+        viewer_id = ObjectId()
+        another_viewer_id = ObjectId()
         database.users.documents = [{
             "_id": creator_id,
             "first_name": "Ava",
@@ -911,9 +913,34 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
                 "profile_image": None,
             }
         )
+        database.users.documents.extend(
+            [
+                {
+                    "_id": viewer_id,
+                    "first_name": "Noah",
+                    "last_name": "Cook",
+                    "profile_image": None,
+                },
+                {
+                    "_id": another_viewer_id,
+                    "first_name": "Lina",
+                    "last_name": "Green",
+                    "profile_image": "lina.png",
+                },
+            ]
+        )
+        now = datetime.now(timezone.utc)
         database.user_follows.documents = [
-            {"follower_id": "viewer", "followed_id": str(creator_id)},
-            {"follower_id": "another-viewer", "followed_id": str(creator_id)},
+            {
+                "follower_id": str(viewer_id),
+                "followed_id": str(creator_id),
+                "created_at": now - timedelta(days=1),
+            },
+            {
+                "follower_id": str(another_viewer_id),
+                "followed_id": str(creator_id),
+                "created_at": now,
+            },
             {
                 "follower_id": str(creator_id),
                 "followed_id": str(followed_user_id),
@@ -940,6 +967,7 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
               userProfile(userId: $id) {
                 id firstName lastName profileImage isMine isFollowing followersCount
                 following { id firstName lastName profileImage }
+                followers { id firstName lastName profileImage }
                 recipes { title isMine }
               }
             }
@@ -948,7 +976,7 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
             visitor = await schema.execute(
                 query,
                 variable_values={"id": str(creator_id)},
-                context_value=SimpleNamespace(user={"sub": "viewer"}),
+                context_value=SimpleNamespace(user={"sub": str(viewer_id)}),
             )
             owner = await schema.execute(
                 query,
@@ -963,7 +991,7 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
             invalid = await schema.execute(
                 query,
                 variable_values={"id": "invalid"},
-                context_value=SimpleNamespace(user={"sub": "viewer"}),
+                context_value=SimpleNamespace(user={"sub": str(viewer_id)}),
             )
             missing = await schema.execute(
                 query,
@@ -986,6 +1014,20 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
                 "lastName": "Green",
                 "profileImage": None,
             }],
+            "followers": [
+                {
+                    "id": str(another_viewer_id),
+                    "firstName": "Lina",
+                    "lastName": "Green",
+                    "profileImage": "lina.png",
+                },
+                {
+                    "id": str(viewer_id),
+                    "firstName": "Noah",
+                    "lastName": "Cook",
+                    "profileImage": None,
+                },
+            ],
             "recipes": [{"title": "Public", "isMine": False}],
         })
         self.assertIsNone(owner.errors)
