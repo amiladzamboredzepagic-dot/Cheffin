@@ -7,6 +7,8 @@ interface UserProfile {
   firstName: string | null
   lastName: string | null
   profileImage: string | null
+  isFollowing: boolean
+  followersCount: number
   recipes: ProfileRecipe[]
 }
 
@@ -17,6 +19,8 @@ const USER_PROFILE = gql`
       firstName
       lastName
       profileImage
+      isFollowing
+      followersCount
       recipes {
         id
         title

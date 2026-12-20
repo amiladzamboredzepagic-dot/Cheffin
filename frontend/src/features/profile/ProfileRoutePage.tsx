@@ -1,4 +1,5 @@
 import { Alert } from '@mui/material'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Loading } from '../../components/ui/feedback/Loading'
@@ -57,6 +58,11 @@ function CreatorProfile({ userId }: { userId: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { data, loading, error } = useUserProfileQuery(userId)
+  const [followOverride, setFollowOverride] = useState<{
+    profileId: string
+    isFollowing: boolean
+    followersCount: number
+  } | null>(null)
   if (loading) return <Loading label={t('profile.loading')} sx={{ flex: 1 }} />
   if (error || !data?.userProfile) {
     return (
@@ -72,6 +78,14 @@ function CreatorProfile({ userId }: { userId: string }) {
   const displayName =
     [profile.firstName, profile.lastName].filter(Boolean).join(' ') ||
     t('profile.defaultName')
+  const isFollowing =
+    followOverride?.profileId === profile.id
+      ? followOverride.isFollowing
+      : profile.isFollowing
+  const followersCount =
+    followOverride?.profileId === profile.id
+      ? followOverride.followersCount
+      : profile.followersCount
 
   return (
     <PageContainer aria-labelledby="profile-page-title">
@@ -85,6 +99,19 @@ function CreatorProfile({ userId }: { userId: string }) {
           recipeCount={profile.recipes.length}
           collectionCount={0}
           isOwnProfile={false}
+          userId={profile.id}
+          isFollowing={isFollowing}
+          followersCount={followersCount}
+          onFollowChange={(nextIsFollowing) =>
+            setFollowOverride({
+              profileId: profile.id,
+              isFollowing: nextIsFollowing,
+              followersCount: Math.max(
+                0,
+                followersCount + (nextIsFollowing ? 1 : -1),
+              ),
+            })
+          }
         />
         <ProfileTabPanel>
           <Tabs

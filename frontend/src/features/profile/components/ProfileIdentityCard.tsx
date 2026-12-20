@@ -2,6 +2,7 @@ import { Pencil } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { UserAvatar } from '../../../components/ui/UserAvatar'
 import { Description } from '../../../components/ui/typography/Description'
+import { ProfileFollowButton } from './ProfileFollowButton'
 import {
   ProfileEditButton,
   ProfileIdentity,
@@ -23,6 +24,10 @@ interface ProfileIdentityCardProps {
   recipeCount: number
   collectionCount: number
   isOwnProfile: boolean
+  userId?: string
+  isFollowing?: boolean
+  followersCount?: number
+  onFollowChange?: (following: boolean) => void
   onEdit?: () => void
 }
 
@@ -34,6 +39,10 @@ export function ProfileIdentityCard({
   recipeCount,
   collectionCount,
   isOwnProfile,
+  userId,
+  isFollowing = false,
+  followersCount,
+  onFollowChange,
   onEdit,
 }: ProfileIdentityCardProps) {
   const { t } = useTranslation()
@@ -80,7 +89,20 @@ export function ProfileIdentityCard({
             <ProfileStatLabel>{t('profile.collections')}</ProfileStatLabel>
           </ProfileStat>
         )}
+        {!isOwnProfile && followersCount !== undefined && (
+          <ProfileStat>
+            <ProfileStatValue>{followersCount}</ProfileStatValue>
+            <ProfileStatLabel>{t('profile.followers')}</ProfileStatLabel>
+          </ProfileStat>
+        )}
       </ProfileStats>
+      {!isOwnProfile && userId && onFollowChange && (
+        <ProfileFollowButton
+          userId={userId}
+          isFollowing={isFollowing}
+          onFollowChange={onFollowChange}
+        />
+      )}
     </ProfileIdentity>
   )
 }
