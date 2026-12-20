@@ -28,6 +28,7 @@ interface PublicRecipe {
   photoContentType: string | null
   photoBase64: string | null
   isMine?: boolean
+  isFollowed: boolean
 }
 
 const PUBLIC_RECIPES = gql`
@@ -48,6 +49,7 @@ const PUBLIC_RECIPES = gql`
       photoContentType
       photoBase64
       isMine @include(if: $includeOwnership)
+      isFollowed
     }
   }
 ` as TypedDocumentNode<
@@ -68,6 +70,7 @@ export function usePublicRecipes(skip = false) {
       [DISCOVERY_RECIPE_SOURCE_KEY]: DISCOVERY_RECIPE_SOURCE.PUBLISHED,
       id: recipe.id,
       isMine: recipe.isMine === true,
+      isFromFollowedUser: recipe.isFollowed,
       title: recipe.title,
       description: recipe.description,
       ingredients: recipe.ingredients,
