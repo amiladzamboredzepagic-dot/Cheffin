@@ -16,6 +16,7 @@ export function ProfileConnectionsPanel({
   title,
   emptyMessage,
   errorMessage,
+  eyebrow,
 }: {
   users: ProfileConnectionUser[]
   loading: boolean
@@ -23,6 +24,7 @@ export function ProfileConnectionsPanel({
   title: string
   emptyMessage: string
   errorMessage: string
+  eyebrow?: string
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -30,7 +32,7 @@ export function ProfileConnectionsPanel({
   return (
     <>
       <SectionIntroduction
-        eyebrow={t('profile.eyebrow')}
+        eyebrow={eyebrow ?? t('profile.eyebrow')}
         title={title}
         variant="compact"
       />

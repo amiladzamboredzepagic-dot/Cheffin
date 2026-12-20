@@ -8,6 +8,7 @@ import { Tabs } from '../../components/ui/tabs/Tabs'
 import { useAuth } from '../../context/useAuth'
 import { ProfileHeroSection } from './components/ProfileHeroSection'
 import { ProfileIdentityCard } from './components/ProfileIdentityCard'
+import { ProfileConnectionsPanel } from './components/ProfileConnectionsPanel'
 import { ProfileRecipesPanel } from './components/ProfileRecipesPanel'
 import { ProfilePage } from './ProfilePage'
 import { ProfileLayout, ProfileTabPanel } from './ProfilePage.styles'
@@ -50,15 +51,21 @@ export function ProfileRoutePage() {
   if (viewerId?.toLowerCase() === userId.toLowerCase()) {
     return <ProfilePage userId={userId} activeTab={tab} />
   }
-  if (tab !== PROFILE_TABS.recipes) {
+  if (tab !== PROFILE_TABS.recipes && tab !== PROFILE_TABS.following) {
     return (
       <Navigate to={profileTabPath(userId, PROFILE_TABS.recipes)} replace />
     )
   }
-  return <CreatorProfile userId={userId} />
+  return <CreatorProfile userId={userId} activeTab={tab} />
 }
 
-function CreatorProfile({ userId }: { userId: string }) {
+function CreatorProfile({
+  userId,
+  activeTab,
+}: {
+  userId: string
+  activeTab: typeof PROFILE_TABS.recipes | typeof PROFILE_TABS.following
+}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { data, loading, error } = useUserProfileQuery(userId)
@@ -119,16 +126,18 @@ function CreatorProfile({ userId }: { userId: string }) {
         />
         <ProfileTabPanel>
           <Tabs
-            value="recipes"
+            value={activeTab}
             options={[
               {
                 value: PROFILE_TABS.recipes,
                 label: `${t('profile.recipes')} ${profile.recipes.length}`,
               },
+              {
+                value: PROFILE_TABS.following,
+                label: t('profile.followingTab'),
+              },
             ]}
-            onChange={() =>
-              navigate(profileTabPath(profile.id, PROFILE_TABS.recipes))
-            }
+            onChange={(tab) => navigate(profileTabPath(profile.id, tab))}
             ariaLabel={t('profile.contentTabs')}
             idPrefix="profile-tab"
             panelId="profile-content"
@@ -136,13 +145,27 @@ function CreatorProfile({ userId }: { userId: string }) {
           <section
             id="profile-content"
             role="tabpanel"
-            aria-labelledby="profile-tab-recipes"
+            aria-labelledby={`profile-tab-${activeTab}`}
           >
-            <ProfileRecipesPanel
-              recipes={profile.recipes}
-              loading={false}
-              isOwnProfile={false}
-            />
+            {activeTab === PROFILE_TABS.recipes ? (
+              <ProfileRecipesPanel
+                recipes={profile.recipes}
+                loading={false}
+                isOwnProfile={false}
+              />
+            ) : (
+              <ProfileConnectionsPanel
+                users={profile.following}
+                loading={false}
+                error={false}
+                title={t('profile.creatorFollowingTitle', {
+                  name: displayName,
+                })}
+                emptyMessage={t('profile.creatorNoFollowing')}
+                errorMessage={t('profile.loadError')}
+                eyebrow={t('profile.creatorEyebrow')}
+              />
+            )}
           </section>
         </ProfileTabPanel>
       </ProfileLayout>

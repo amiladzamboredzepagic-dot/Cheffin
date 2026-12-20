@@ -573,6 +573,8 @@
     "creatorBannerTitle": "Die Küche eines Rezeptautors.",
     "creatorRecipes": "Rezepte aus dieser Küche",
     "noCreatorRecipes": "Hier gibt es noch keine veröffentlichten Rezepte.",
+    "creatorFollowingTitle": "Personen, denen {{name}} folgt",
+    "creatorNoFollowing": "Dieser Rezeptautor folgt noch niemandem.",
     "loading": "Profil wird geladen",
     "loadError": "Dieses Profil konnte nicht geladen werden. Bitte versuche es erneut.",
     "notFound": "Dieses Profil wurde nicht gefunden.",

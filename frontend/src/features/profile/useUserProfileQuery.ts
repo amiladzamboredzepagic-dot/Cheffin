@@ -1,6 +1,7 @@
 import { gql, type TypedDocumentNode } from '@apollo/client'
 import { useQuery } from '@apollo/client/react'
 import type { ProfileRecipe } from './components/ProfileRecipesPanel'
+import type { ProfileConnectionUser } from './profile.types'
 
 interface UserProfile {
   id: string
@@ -9,6 +10,7 @@ interface UserProfile {
   profileImage: string | null
   isFollowing: boolean
   followersCount: number
+  following: ProfileConnectionUser[]
   recipes: ProfileRecipe[]
 }
 
@@ -21,6 +23,12 @@ const USER_PROFILE = gql`
       profileImage
       isFollowing
       followersCount
+      following {
+        id
+        firstName
+        lastName
+        profileImage
+      }
       recipes {
         id
         title

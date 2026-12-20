@@ -576,6 +576,8 @@
     "creatorBannerTitle": "Kuhinja autora.",
     "creatorRecipes": "Recepti iz ove kuhinje",
     "noCreatorRecipes": "Ovaj autor još nema objavljenih recepata.",
+    "creatorFollowingTitle": "Korisnici koje prati {{name}}",
+    "creatorNoFollowing": "Ovaj autor još nikoga ne prati.",
     "loading": "Učitavanje profila",
     "loadError": "Profil nije moguće učitati. Pokušajte ponovo.",
     "notFound": "Profil nije pronađen.",
