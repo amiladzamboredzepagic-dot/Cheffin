@@ -53,12 +53,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authMode, setAuthMode] = useState<AuthMode>('login')
   const [loading, setLoading] = useState(true)
   const [loginLoading, setLoginLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
   const [registerLoading, setRegisterLoading] = useState(false)
 
-  const updateAccessToken = (token: string | null) => {
+  const updateAccessToken = useCallback((token: string | null) => {
     setAccessTokenGetter(() => token)
     setAccessToken(token)
-  }
+  }, [])
+
+  const setAuthenticatedUser = useCallback(
+    (data: AuthResponse) => {
+      updateAccessToken(data.access_token)
+      setUserId(data.user_id)
+      setFirstName(data.first_name || null)
+      setLastName(data.last_name || null)
+      setProfileImage(data.profile_image ?? null)
+      setRole(data.role)
+    },
+    [updateAccessToken],
+  )
 
   useEffect(() => {
     const refreshAccessToken = async () => {
@@ -85,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     refreshAccessToken()
-  }, [])
+  }, [updateAccessToken])
 
   const authenticate = async (
     endpoint: string,
@@ -112,12 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const data = await readAuthResponse(response)
-    updateAccessToken(data.access_token)
-    setUserId(data.user_id)
-    setFirstName(data.first_name || null)
-    setLastName(data.last_name || null)
-    setProfileImage(data.profile_image ?? null)
-    setRole(data.role)
+    setAuthenticatedUser(data)
     return data
   }
 
@@ -129,6 +137,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoginLoading(false)
     }
   }
+
+  const loginWithGoogle = useCallback(
+    async (credential: string) => {
+      setGoogleLoading(true)
+      try {
+        const response = await fetch(API_ENDPOINTS.auth.google, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ credential }),
+        })
+
+        if (!response.ok) {
+          throw new AuthRequestError(response.status)
+        }
+
+        const data = await readAuthResponse(response)
+        setAuthenticatedUser(data)
+        return data
+      } finally {
+        setGoogleLoading(false)
+      }
+    },
+    [setAuthenticatedUser],
+  )
 
   const register = async (
     email: string,
@@ -235,9 +268,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role,
         isAdmin: role === USER_ROLES.ADMIN,
         login,
+        loginWithGoogle,
         register,
         updateProfileNames,
         loginLoading,
+        googleLoading,
         registerLoading,
         logout,
         loading,

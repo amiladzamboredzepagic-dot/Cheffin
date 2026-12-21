@@ -21,7 +21,7 @@ export function AuthModal({
   onSubmit,
 }: AuthModalProps) {
   const { t } = useTranslation()
-  const { loginLoading, registerLoading } = useAuth()
+  const { loginLoading, googleLoading, registerLoading } = useAuth()
   const isLogin = authMode === AUTH_MODE.LOGIN
 
   return (
@@ -39,12 +39,13 @@ export function AuthModal({
           authMode={authMode}
           onAuthModeChange={onAuthModeChange}
           onSubmit={onSubmit}
+          onGoogleSuccess={onSubmit}
         />
       }
       footer={
         <SubmitButton
           form="login-form"
-          loading={loginLoading || registerLoading}
+          loading={loginLoading || googleLoading || registerLoading}
         >
           {isLogin ? t('auth.login') : t('auth.createAccount')}
         </SubmitButton>

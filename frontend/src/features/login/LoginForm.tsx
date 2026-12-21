@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { IconButton } from '@mui/material'
+import React, { useCallback, useState } from 'react'
+import { Divider, IconButton } from '@mui/material'
 import {
   CircleUserRound,
   Eye,
@@ -14,20 +14,23 @@ import { StatusAlert } from '../../components/ui/feedback/StatusAlert'
 import { useAuth } from '../../context/useAuth'
 import { useTranslation } from 'react-i18next'
 import { AUTH_MODE, type AuthMode, submitLoginForm } from './loginForm.utils'
+import { GoogleSignInButton } from './GoogleSignInButton'
 
 interface LoginFormProps {
   authMode: AuthMode
   onAuthModeChange: (mode: AuthMode) => void
   onSubmit?: (values: { email: string; password: string }) => void
+  onGoogleSuccess?: () => void
 }
 
 export function LoginForm({
   authMode,
   onAuthModeChange,
   onSubmit,
+  onGoogleSuccess,
 }: LoginFormProps) {
   const { t } = useTranslation()
-  const { login, register } = useAuth()
+  const { login, loginWithGoogle, register } = useAuth()
 
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -40,6 +43,25 @@ export function LoginForm({
     { value: AUTH_MODE.LOGIN, label: t('auth.login') },
     { value: AUTH_MODE.SIGNUP, label: t('auth.createAccount') },
   ] as const
+
+  const handleGoogleCredential = useCallback(
+    async (credential: string) => {
+      setError(null)
+      setSuccess(null)
+      try {
+        await loginWithGoogle(credential)
+        onGoogleSuccess?.()
+      } catch (authError) {
+        console.error('Google sign-in request failed:', authError)
+        setError('auth.googleSignInFailed')
+      }
+    },
+    [loginWithGoogle, onGoogleSuccess],
+  )
+
+  const handleGoogleError = useCallback(() => {
+    setError('auth.googleSignInFailed')
+  }, [])
 
   const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -172,6 +194,12 @@ export function LoginForm({
           }
         />
       </Flex>
+      <Divider>{t('auth.orContinueWithGoogle')}</Divider>
+      <GoogleSignInButton
+        mode={authMode}
+        onCredential={handleGoogleCredential}
+        onError={handleGoogleError}
+      />
     </Flex>
   )
 }

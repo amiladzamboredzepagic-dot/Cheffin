@@ -21,6 +21,7 @@ export interface AuthContextValue {
   role: string | null
   isAdmin: boolean
   login: (email: string, password: string) => Promise<AuthResponse>
+  loginWithGoogle: (credential: string) => Promise<AuthResponse>
   register: (
     email: string,
     password: string,
@@ -33,6 +34,7 @@ export interface AuthContextValue {
     profileImage: string | null,
   ) => Promise<void>
   loginLoading: boolean
+  googleLoading: boolean
   registerLoading: boolean
   logout: () => Promise<void>
   loading: boolean
