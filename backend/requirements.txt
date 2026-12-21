@@ -2,6 +2,7 @@ fastapi
 uvicorn[standard]
 strawberry-graphql[fastapi]
 motor
+google-auth
 pydantic-settings
 python-dotenv
 PyJWT

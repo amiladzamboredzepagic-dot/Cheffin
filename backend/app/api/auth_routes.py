@@ -1,13 +1,21 @@
+import asyncio
 import base64
 import binascii
+from typing import Any
+from urllib.parse import urlsplit
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
-from motor.motor_asyncio import AsyncIOMotorDatabase
+from google.auth.exceptions import GoogleAuthError
+from google.auth.transport.requests import Request as GoogleRequest
+from google.oauth2.id_token import verify_oauth2_token
+from motor.motor_asyncio import AsyncIOMotorCollection, AsyncIOMotorDatabase
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pymongo.errors import DuplicateKeyError
 from pymongo.collation import Collation
+from requests.exceptions import RequestException
 
+from app.core.config import settings
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -23,6 +31,31 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 EMAIL_COLLATION = Collation(locale="en", strength=2)
 
 
+def is_google_profile_image_url(value: str) -> bool:
+    if len(value) > 2048:
+        return False
+    try:
+        parsed = urlsplit(value)
+        hostname = parsed.hostname
+        port = parsed.port
+    except ValueError:
+        return False
+
+    return (
+        parsed.scheme == "https"
+        and hostname is not None
+        and (
+            hostname == "googleusercontent.com"
+            or hostname.endswith(".googleusercontent.com")
+            or hostname == "ggpht.com"
+            or hostname.endswith(".ggpht.com")
+        )
+        and parsed.username is None
+        and parsed.password is None
+        and port in (None, 443)
+    )
+
+
 def normalize_name(value: str) -> str:
     normalized = value.strip()
     if not normalized:
@@ -33,6 +66,10 @@ def normalize_name(value: str) -> str:
 class LoginCredentials(BaseModel):
     email: str
     password: str
+
+
+class GoogleCredentials(BaseModel):
+    credential: str = Field(min_length=1, max_length=8192)
 
 
 class RegistrationCredentials(BaseModel):
@@ -87,6 +124,8 @@ class ProfileNameUpdate(BaseModel):
     def validate_profile_image(cls, value: str | None) -> str | None:
         if value is None:
             return None
+        if is_google_profile_image_url(value):
+            return value
         prefix, separator, encoded = value.partition(",")
         signatures = {
             "data:image/jpeg;base64": b"\xff\xd8\xff",
@@ -99,13 +138,19 @@ class ProfileNameUpdate(BaseModel):
             or signature is None
             or len(encoded) > ((max_bytes + 2) // 3) * 4
         ):
-            raise ValueError("Profile image must be a JPEG or PNG of at most 10 MB")
+            raise ValueError(
+                "Profile image must be a JPEG or PNG of at most 10 MB, "
+                "or a Google profile photo URL"
+            )
         try:
             image = base64.b64decode(encoded, validate=True)
         except (binascii.Error, ValueError) as error:
             raise ValueError("Profile image must contain valid base64 data") from error
         if len(image) > max_bytes or not image.startswith(signature):
-            raise ValueError("Profile image must be a JPEG or PNG of at most 10 MB")
+            raise ValueError(
+                "Profile image must be a JPEG or PNG of at most 10 MB, "
+                "or a Google profile photo URL"
+            )
         return value
 
 
@@ -144,6 +189,154 @@ def create_auth_response(
         "role": role,
         "profile_image": user.get("profile_image"),
     }
+
+
+async def verify_google_credential(credential: str) -> dict[str, Any]:
+    if not settings.google_client_id:
+        raise HTTPException(
+            status_code=503,
+            detail="Google sign-in is not configured",
+        )
+
+    try:
+        payload = await asyncio.to_thread(
+            verify_oauth2_token,
+            credential,
+            GoogleRequest(),
+            settings.google_client_id,
+        )
+    except ValueError as error:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid Google credential",
+        ) from error
+    except (GoogleAuthError, RequestException) as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Google sign-in is temporarily unavailable",
+        ) from error
+
+    if (
+        payload.get("email_verified") is not True
+        or not isinstance(payload.get("sub"), str)
+        or not isinstance(payload.get("email"), str)
+        or not payload["sub"]
+        or not payload["email"].strip()
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Google account does not have a verified email",
+        )
+    return payload
+
+
+async def get_or_create_google_user(
+    payload: dict[str, Any],
+    users: AsyncIOMotorCollection,
+) -> dict[str, Any]:
+    google_sub = payload["sub"]
+    email = payload["email"].strip().lower()
+    picture = payload.get("picture")
+    google_picture = (
+        picture
+        if isinstance(picture, str) and is_google_profile_image_url(picture)
+        else None
+    )
+
+    user = await users.find_one({"google_sub": google_sub})
+    if user is not None:
+        user = await add_google_profile_image(user, google_picture, users)
+        return user
+
+    user = await users.find_one({"email": email}, collation=EMAIL_COLLATION)
+    if user is not None:
+        linked_user = user.get("google_sub")
+        if linked_user is not None and linked_user != google_sub:
+            raise HTTPException(
+                status_code=409,
+                detail="This email is already linked to another Google account",
+            )
+        if linked_user is None:
+            result = await users.update_one(
+                {
+                    "_id": user["_id"],
+                    "$or": [
+                        {"google_sub": {"$exists": False}},
+                        {"google_sub": None},
+                    ],
+                },
+                {
+                    "$set": {
+                        "google_sub": google_sub,
+                        "email_verified": True,
+                    }
+                },
+            )
+            if result.matched_count == 0:
+                user = await users.find_one({"_id": user["_id"]})
+                if user is None or user.get("google_sub") != google_sub:
+                    raise HTTPException(
+                        status_code=409,
+                        detail="This email is already linked to another Google account",
+                    )
+            else:
+                user["google_sub"] = google_sub
+                user["email_verified"] = True
+        user = await add_google_profile_image(user, google_picture, users)
+        return user
+
+    full_name = payload.get("name")
+    if not isinstance(full_name, str):
+        full_name = ""
+    fallback_first, _, fallback_last = full_name.partition(" ")
+    given_name = payload.get("given_name")
+    family_name = payload.get("family_name")
+    user = {
+        "first_name": (given_name if isinstance(given_name, str) else "")
+        or fallback_first
+        or "Google",
+        "last_name": (family_name if isinstance(family_name, str) else "")
+        or fallback_last
+        or "User",
+        "email": email,
+        "email_verified": True,
+        "google_sub": google_sub,
+        "role": ROLE_CHEF,
+    }
+    if google_picture is not None:
+        user["profile_image"] = google_picture
+    try:
+        result = await users.insert_one(user)
+    except DuplicateKeyError as error:
+        raise HTTPException(
+            status_code=409,
+            detail="An account with this email already exists; please try again",
+        ) from error
+
+    user["_id"] = result.inserted_id
+    return user
+
+
+async def add_google_profile_image(
+    user: dict[str, Any],
+    google_picture: str | None,
+    users: AsyncIOMotorCollection,
+) -> dict[str, Any]:
+    if google_picture is None or user.get("profile_image"):
+        return user
+
+    result = await users.update_one(
+        {
+            "_id": user["_id"],
+            "profile_image": {"$in": [None, ""]},
+        },
+        {"$set": {"profile_image": google_picture}},
+    )
+    if result.matched_count:
+        user["profile_image"] = google_picture
+        return user
+
+    return await users.find_one({"_id": user["_id"]}) or user
 
 
 @router.patch("/profile")
@@ -211,6 +404,18 @@ async def login(
     if not user or not verify_password(credentials.password, user["password"]):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
+    return create_auth_response(user, request, response)
+
+
+@router.post("/google")
+async def google_sign_in(
+    credentials: GoogleCredentials,
+    request: Request,
+    response: Response,
+    db: AsyncIOMotorDatabase = Depends(get_database),
+):
+    payload = await verify_google_credential(credentials.credential)
+    user = await get_or_create_google_user(payload, db["users"])
     return create_auth_response(user, request, response)
 
 

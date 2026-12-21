@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     mongo_uri: str = Field(default="mongodb://localhost:27017")
     database_name: str = Field(default="cheffin")
     jwt_secret: str | None = None
+    google_client_id: str | None = None
     openai_api_key: str | None = None
     recipe_llm_model: str = "gpt-4o-mini"
     transcription_model: str = "gpt-4o-mini-transcribe"
