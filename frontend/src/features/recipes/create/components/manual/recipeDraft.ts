@@ -1,12 +1,13 @@
 import type { RecipeDifficulty, RecipeMealType } from '../../../recipeMetadata'
 import { RECIPE_MEAL_TYPES } from '../../../recipeMetadata'
+import type { RecipeIngredientDraft } from '../../../recipeIngredients'
 
 export type { RecipeMealType } from '../../../recipeMetadata'
 
 export interface ManualRecipeDraft {
   title: string
   description: string
-  ingredients: string[]
+  ingredients: RecipeIngredientDraft[]
   steps: string[]
   prepTimeMinutes: string
   servings: string
@@ -34,7 +35,20 @@ export function isManualRecipeComplete({
 
   return (
     title.trim() !== '' &&
-    ingredients.some((ingredient) => ingredient.trim() !== '') &&
+    ingredients.some((ingredient) => ingredient.name.trim() !== '') &&
+    ingredients.every((ingredient) => {
+      const hasAnyValue =
+        ingredient.name.trim() !== '' ||
+        ingredient.amount.trim() !== '' ||
+        ingredient.unit.trim() !== ''
+      const amount = Number(ingredient.amount)
+      return (
+        !hasAnyValue ||
+        (ingredient.name.trim() !== '' &&
+          (ingredient.amount.trim() === '' ||
+            (Number.isFinite(amount) && amount > 0)))
+      )
+    }) &&
     isPositiveInteger(prepTimeMinutes) &&
     isPositiveInteger(servings) &&
     mealType !== null &&

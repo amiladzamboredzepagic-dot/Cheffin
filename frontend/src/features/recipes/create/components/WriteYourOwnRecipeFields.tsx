@@ -3,7 +3,6 @@ import {
   ManualRecipeColumn,
   ManualRecipeGrid,
 } from './WriteYourOwnRecipe.styles'
-import { IngredientsSection } from './manual/IngredientsSection'
 import { MethodSection } from './manual/MethodSection'
 import { PhotoSection } from './manual/PhotoSection'
 import { RecipeCollectionSection } from './manual/RecipeCollectionSection'
@@ -11,11 +10,12 @@ import { RecipeBasicsSection } from './manual/RecipeBasicsSection'
 import { RecipeDetailsSection } from './manual/RecipeDetailsSection'
 import { RecipePreferencesSection } from './manual/RecipePreferencesSection'
 import { RecipeNutritionSection } from './manual/RecipeNutritionSection'
+import { StructuredIngredientsSection } from './manual/StructuredIngredientsSection'
 
 interface WriteYourOwnRecipeFieldsProps {
   photoResetKey: number
   basics: ComponentProps<typeof RecipeBasicsSection>
-  ingredients: ComponentProps<typeof IngredientsSection>
+  ingredients: ComponentProps<typeof StructuredIngredientsSection>
   method: ComponentProps<typeof MethodSection>
   photo: ComponentProps<typeof PhotoSection>
   details: ComponentProps<typeof RecipeDetailsSection>
@@ -39,7 +39,7 @@ export function WriteYourOwnRecipeFields({
     <ManualRecipeGrid>
       <ManualRecipeColumn direction="column" align="stretch" gap={2.5}>
         <RecipeBasicsSection {...basics} />
-        <IngredientsSection {...ingredients} />
+        <StructuredIngredientsSection {...ingredients} />
         <MethodSection {...method} />
       </ManualRecipeColumn>
 

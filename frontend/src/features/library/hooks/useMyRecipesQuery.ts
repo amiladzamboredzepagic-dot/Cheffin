@@ -5,12 +5,14 @@ import type {
   RecipeMealType,
 } from '../../recipes/recipeMetadata'
 import type { RecipeNutrition } from '../../recipes/recipes.graphql'
+import type { RecipeIngredient } from '../../recipes/recipeIngredients'
 
 export interface MyRecipe {
   id: string
   title: string
   description: string
   ingredients: string[]
+  ingredientDetails: RecipeIngredient[]
   steps: string[]
   prepTimeMinutes: number
   servings: number
@@ -33,6 +35,11 @@ const MY_RECIPES = gql`
       title
       description
       ingredients
+      ingredientDetails {
+        name
+        amount
+        unit
+      }
       steps
       prepTimeMinutes
       servings
