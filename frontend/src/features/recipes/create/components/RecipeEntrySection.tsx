@@ -2,6 +2,13 @@ import { useMutation } from '@apollo/client/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  areRecipeIngredientDraftsValid,
+  formatRecipeIngredient,
+  formatRecipeIngredientDraft,
+  parseRecipeIngredientText,
+  toRecipeIngredientInputs,
+} from '../../recipeIngredients'
+import {
   type ExtractYoutubeRecipeData,
   type ExtractYoutubeRecipeVariables,
   EXTRACT_YOUTUBE_RECIPE,
@@ -44,10 +51,15 @@ export function RecipeEntrySection({
     ExtractYoutubeRecipeVariables
   >(EXTRACT_YOUTUBE_RECIPE)
   const { createRecipe, loading: isSaving } = useCreateRecipeMutation()
+  const ingredientDrafts = draft
+    ? (draft.ingredientDetails ??
+      draft.ingredients.map(parseRecipeIngredientText))
+    : []
   const canSave =
     draft !== null &&
     draft.title.trim() !== '' &&
-    draft.ingredients.some((ingredient) => ingredient.trim() !== '') &&
+    ingredientDrafts.some((ingredient) => ingredient.name.trim() !== '') &&
+    areRecipeIngredientDraftsValid(ingredientDrafts) &&
     draft.instructions.some((instruction) => instruction.trim() !== '') &&
     draft.prepTimeMinutes !== null &&
     Number.isSafeInteger(draft.prepTimeMinutes) &&
@@ -67,7 +79,16 @@ export function RecipeEntrySection({
       }
 
       const extractedDraft = data.extractYoutubeRecipe
-      onDraftChange(extractedDraft)
+      const ingredientDetails = extractedDraft.ingredients.map(
+        parseRecipeIngredientText,
+      )
+      onDraftChange({
+        ...extractedDraft,
+        ingredientDetails,
+        ingredients: ingredientDetails
+          .filter((ingredient) => ingredient.name.trim() !== '')
+          .map(formatRecipeIngredientDraft),
+      })
       onFeedback(t('recipeCreate.draftReady'), 'success')
     } catch (error) {
       onFeedback(
@@ -90,10 +111,12 @@ export function RecipeEntrySection({
     }
 
     try {
+      const ingredientDetails = toRecipeIngredientInputs(ingredientDrafts)
       const { data } = await createRecipe({
         title: draft.title,
         description: draft.description,
-        ingredients: draft.ingredients,
+        ingredients: ingredientDetails.map(formatRecipeIngredient),
+        ingredientDetails,
         steps: draft.instructions,
         prepTimeMinutes: draft.prepTimeMinutes,
         servings: draft.servings,

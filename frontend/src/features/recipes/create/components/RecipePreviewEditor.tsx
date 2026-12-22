@@ -1,7 +1,12 @@
 import type { Dispatch, SetStateAction } from 'react'
 import type { RecipeMealType } from '../../recipeMetadata'
 import { EMPTY_RECIPE_NUTRITION, type RecipeDraft } from '../../recipes.graphql'
-import { IngredientsSection } from './manual/IngredientsSection'
+import {
+  formatRecipeIngredientDraft,
+  parseRecipeIngredientText,
+  type RecipeIngredientDraft,
+} from '../../recipeIngredients'
+import { StructuredIngredientsSection } from './manual/StructuredIngredientsSection'
 import { MethodSection } from './manual/MethodSection'
 import { RecipeBasicsSection } from './manual/RecipeBasicsSection'
 import { RecipeDetailsSection } from './manual/RecipeDetailsSection'
@@ -37,9 +42,17 @@ export function RecipePreviewEditor({
     onDraftChange({ ...draft, ...updates })
   }
 
-  const setIngredients: Dispatch<SetStateAction<string[]>> = (next) => {
+  const ingredientDrafts =
+    draft.ingredientDetails ?? draft.ingredients.map(parseRecipeIngredientText)
+  const setIngredients: Dispatch<SetStateAction<RecipeIngredientDraft[]>> = (
+    next,
+  ) => {
+    const updated = typeof next === 'function' ? next(ingredientDrafts) : next
     updateDraft({
-      ingredients: typeof next === 'function' ? next(draft.ingredients) : next,
+      ingredientDetails: updated,
+      ingredients: updated
+        .filter((ingredient) => ingredient.name.trim() !== '')
+        .map(formatRecipeIngredientDraft),
     })
   }
 
@@ -71,8 +84,8 @@ export function RecipePreviewEditor({
           onTitleChange={(title) => updateDraft({ title })}
           onDescriptionChange={(description) => updateDraft({ description })}
         />
-        <IngredientsSection
-          ingredients={draft.ingredients}
+        <StructuredIngredientsSection
+          ingredients={ingredientDrafts}
           setIngredients={setIngredients}
         />
         <MethodSection steps={draft.instructions} setSteps={setInstructions} />

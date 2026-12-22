@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client'
 import type { RecipeDifficulty, RecipeMealType } from './recipeMetadata'
+import type { RecipeIngredientDraft } from './recipeIngredients'
 
 export interface RecipeNutritionInput {
   caloriesKcal: number | null
@@ -29,6 +30,7 @@ export interface RecipeDraft {
   sourceUrl: string
   imageUrl: string
   ingredients: string[]
+  ingredientDetails?: RecipeIngredientDraft[]
   instructions: string[]
   prepTimeMinutes: number | null
   servings: number | null

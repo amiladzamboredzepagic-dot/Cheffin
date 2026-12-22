@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { apolloClient, setAccessTokenGetter } from '../apolloClient'
+import {
+  apolloClient,
+  setAccessTokenGetter,
+  setAccessTokenRefresher,
+} from '../apolloClient'
 import { API_ENDPOINTS } from '../constants/apiEndpoints'
 import { USER_ROLES } from '../constants/roles'
 import { Loading } from '../components/ui/feedback/Loading'
@@ -11,6 +15,8 @@ import {
   type AuthMode,
   type AuthResponse,
 } from './auth-context'
+
+const ACCESS_TOKEN_REFRESH_INTERVAL_MS = 12 * 60 * 1000
 
 function isAuthResponse(data: unknown): data is AuthResponse {
   return (
@@ -73,32 +79,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [updateAccessToken],
   )
 
-  useEffect(() => {
-    const refreshAccessToken = async () => {
-      try {
-        const response = await fetch(API_ENDPOINTS.auth.refresh, {
-          method: 'POST',
-          credentials: 'include',
-        })
+  const clearAuthenticatedUser = useCallback(() => {
+    updateAccessToken(null)
+    setUserId(null)
+    setFirstName(null)
+    setLastName(null)
+    setProfileImage(null)
+    setRole(null)
+  }, [updateAccessToken])
 
-        if (response.ok) {
-          const data = await readAuthResponse(response)
-          updateAccessToken(data.access_token)
-          setUserId(data.user_id)
-          setFirstName(data.first_name || null)
-          setLastName(data.last_name || null)
-          setProfileImage(data.profile_image ?? null)
-          setRole(data.role)
-        }
-      } catch (error) {
-        console.error('Failed to restore auth session:', error)
-      } finally {
-        setLoading(false)
-      }
+  const refreshAccessToken = useCallback(async () => {
+    const response = await fetch(API_ENDPOINTS.auth.refresh, {
+      method: 'POST',
+      credentials: 'include',
+    })
+
+    if (response.status === 401) {
+      await apolloClient.clearStore()
+      clearAuthenticatedUser()
+      return null
+    }
+    if (!response.ok) {
+      throw new AuthRequestError(response.status)
     }
 
-    refreshAccessToken()
-  }, [updateAccessToken])
+    const data = await readAuthResponse(response)
+    setAuthenticatedUser(data)
+    return data.access_token
+  }, [clearAuthenticatedUser, setAuthenticatedUser])
+
+  useEffect(() => {
+    setAccessTokenRefresher(refreshAccessToken)
+    return () => setAccessTokenRefresher(null)
+  }, [refreshAccessToken])
+
+  useEffect(() => {
+    if (!accessToken) return
+
+    const timer = window.setTimeout(() => {
+      void refreshAccessToken().catch((error) =>
+        console.error('Failed to refresh auth session:', error),
+      )
+    }, ACCESS_TOKEN_REFRESH_INTERVAL_MS)
+
+    return () => window.clearTimeout(timer)
+  }, [accessToken, refreshAccessToken])
+
+  useEffect(() => {
+    void refreshAccessToken()
+      .catch((error) => console.error('Failed to restore auth session:', error))
+      .finally(() => setLoading(false))
+  }, [refreshAccessToken])
 
   const authenticate = async (
     endpoint: string,
@@ -230,12 +261,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     await apolloClient.clearStore()
-    updateAccessToken(null)
-    setUserId(null)
-    setFirstName(null)
-    setLastName(null)
-    setProfileImage(null)
-    setRole(null)
+    clearAuthenticatedUser()
   }
 
   const openLogin = () => {
