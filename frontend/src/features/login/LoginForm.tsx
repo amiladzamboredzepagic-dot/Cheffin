@@ -194,7 +194,14 @@ export function LoginForm({
           }
         />
       </Flex>
-      <Divider>{t('auth.orContinueWithGoogle')}</Divider>
+      <Divider
+        sx={(theme) => ({
+          ...theme.typography.caption,
+          color: theme.palette.text.secondary,
+        })}
+      >
+        {t('auth.orContinueWithGoogle')}
+      </Divider>
       <GoogleSignInButton
         mode={authMode}
         onCredential={handleGoogleCredential}

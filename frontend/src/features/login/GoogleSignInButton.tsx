@@ -9,11 +9,11 @@ interface GoogleCredentialResponse {
 }
 
 interface GoogleButtonOptions {
-  type: 'standard' | 'icon'
+  type: 'icon'
   theme: 'outline'
   size: 'large'
   text: 'signup_with' | 'continue_with'
-  shape: 'rectangular' | 'square'
+  shape: 'square'
 }
 
 declare global {
@@ -85,30 +85,28 @@ export function GoogleSignInButton({
       })
       buttonContainer.current.replaceChildren()
       window.google.accounts.id.renderButton(buttonContainer.current, {
-        type: mode === 'signup' ? 'icon' : 'standard',
+        type: 'icon',
         theme: 'outline',
         size: 'large',
         text: mode === 'signup' ? 'signup_with' : 'continue_with',
-        shape: mode === 'signup' ? 'square' : 'rectangular',
+        shape: 'square',
       })
-      if (mode === 'signup') {
-        const googleButton =
-          buttonContainer.current.querySelector<HTMLElement>(
-            '[role="button"]',
-          )
-        const googleLogo = googleButton?.querySelector<SVGElement>('svg')
-        if (googleButton && googleLogo) {
-          googleButton.style.position = 'relative'
-          googleButton.style.display = 'flex'
-          googleButton.style.alignItems = 'center'
-          googleButton.style.justifyContent = 'center'
-          googleLogo.style.position = 'absolute'
-          googleLogo.style.left = '50%'
-          googleLogo.style.top = '50%'
-          googleLogo.style.transform = 'translate(-50%, -50%)'
-          googleLogo.style.width = '24px'
-          googleLogo.style.height = '24px'
-        }
+      const googleButton =
+        buttonContainer.current.querySelector<HTMLElement>(
+          '[role="button"]',
+        )
+      const googleLogo = googleButton?.querySelector<SVGElement>('svg')
+      if (googleButton && googleLogo) {
+        googleButton.style.position = 'relative'
+        googleButton.style.display = 'flex'
+        googleButton.style.alignItems = 'center'
+        googleButton.style.justifyContent = 'center'
+        googleLogo.style.position = 'absolute'
+        googleLogo.style.left = '50%'
+        googleLogo.style.top = '50%'
+        googleLogo.style.transform = 'translate(-50%, -50%)'
+        googleLogo.style.width = '24px'
+        googleLogo.style.height = '24px'
       }
     }
 
@@ -156,16 +154,27 @@ export function GoogleSignInButton({
         display: 'flex',
         width: '100%',
         maxWidth: 496,
-        minHeight: mode === 'signup' ? 56 : 46,
+        minHeight: 56,
         alignSelf: 'center',
         alignItems: 'center',
         justifyContent: 'center',
-        ...(mode === 'signup' && {
-          '& > div': {
-            transform: 'scale(1.4)',
-            transformOrigin: 'center',
-          },
-        }),
+        '& > div': {
+          transform: 'scale(1.4)',
+          transformOrigin: 'center',
+        },
+        '& > div [role="button"]:hover': {
+          backgroundColor: (theme) => theme.palette.highlight,
+        },
+        '& > div [role="button"]:hover > div:first-of-type': {
+          backgroundColor: (theme) => theme.palette.highlight,
+        },
+        '& > div [role="button"]:focus': {
+          outline: 'none',
+        },
+        '& > div [role="button"]:focus-visible': {
+          outline: (theme) => `2px solid ${theme.palette.highlight}`,
+          outlineOffset: '2px',
+        },
       }}
     />
   )

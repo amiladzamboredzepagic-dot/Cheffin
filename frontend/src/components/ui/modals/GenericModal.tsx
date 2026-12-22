@@ -26,6 +26,7 @@ export interface GenericModalProps extends Omit<
   description?: ReactNode
   closeLabel?: string
   panelSx?: SxProps<Theme>
+  footerSx?: SxProps<Theme>
 }
 
 export function GenericModal({
@@ -38,6 +39,7 @@ export function GenericModal({
   description,
   closeLabel = 'Close dialog',
   panelSx,
+  footerSx,
   ...modalProps
 }: GenericModalProps) {
   const titleId = useId()
@@ -67,7 +69,7 @@ export function GenericModal({
           {description && <ModalDescription>{description}</ModalDescription>}
         </ModalHeader>
         <ModalContent id={contentId}>{content}</ModalContent>
-        {footer != null && <ModalFooter>{footer}</ModalFooter>}
+        {footer != null && <ModalFooter sx={footerSx}>{footer}</ModalFooter>}
       </ModalPanel>
     </MuiModal>
   )

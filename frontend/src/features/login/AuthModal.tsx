@@ -34,6 +34,7 @@ export function AuthModal({
         isLogin ? 'auth.loginDescription' : 'auth.createAccountDescription',
       )}
       closeLabel={t('common.close')}
+      footerSx={{ borderTop: 'none' }}
       content={
         <LoginForm
           authMode={authMode}
