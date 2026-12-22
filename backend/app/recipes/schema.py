@@ -59,6 +59,13 @@ class RecipeNutrition:
     source: str
 
 
+@strawberry.type
+class RecipeIngredient:
+    name: str
+    amount: float | None
+    unit: str | None
+
+
 @strawberry.input
 class RecipeNutritionInput:
     calories_kcal: float | None = None
@@ -115,12 +122,34 @@ def to_recipe_nutrition(value: Any) -> RecipeNutrition | None:
     )
 
 
+def to_recipe_ingredient_details(document: dict[str, Any]) -> list[RecipeIngredient]:
+    ingredient_details = document.get("ingredient_details")
+    if isinstance(ingredient_details, list):
+        return [
+            RecipeIngredient(
+                name=ingredient["name"],
+                amount=ingredient.get("amount"),
+                unit=ingredient.get("unit"),
+            )
+            for ingredient in ingredient_details
+            if isinstance(ingredient, dict)
+            and isinstance(ingredient.get("name"), str)
+        ]
+
+    return [
+        RecipeIngredient(name=ingredient, amount=None, unit=None)
+        for ingredient in document.get("ingredients") or []
+        if isinstance(ingredient, str)
+    ]
+
+
 @strawberry.type
 class MyRecipe:
     id: str
     title: str
     description: str
     ingredients: list[str]
+    ingredient_details: list[RecipeIngredient]
     steps: list[str]
     prep_time_minutes: int
     servings: int
@@ -346,6 +375,7 @@ class Query:
                     title=document["title"],
                     description=document["description"],
                     ingredients=document.get("ingredients") or [],
+                    ingredient_details=to_recipe_ingredient_details(document),
                     steps=document.get("steps") or [],
                     prep_time_minutes=document["prep_time_minutes"],
                     servings=document["servings"],
@@ -607,12 +637,20 @@ class Query:
 
 
 @strawberry.input
+class RecipeIngredientInput:
+    name: str
+    amount: float | None = None
+    unit: str | None = None
+
+
+@strawberry.input
 class CreateRecipeInput:
     title: str
     ingredients: list[str]
     prep_time_minutes: int
     servings: int
     meal_type: str
+    ingredient_details: list[RecipeIngredientInput] | None = None
     description: str | None = None
     steps: list[str] = strawberry.field(default_factory=list)
     dietary_preferences: list[str] = strawberry.field(default_factory=list)
@@ -634,6 +672,7 @@ class UpdateRecipeInput:
     prep_time_minutes: int
     servings: int
     meal_type: str
+    ingredient_details: list[RecipeIngredientInput] | None = None
     description: str | None = None
     steps: list[str] = strawberry.field(default_factory=list)
     dietary_preferences: list[str] = strawberry.field(default_factory=list)
@@ -867,6 +906,18 @@ class Mutation:
                     "title": input.title,
                     "description": input.description or "",
                     "ingredients": input.ingredients,
+                    "ingredient_details": (
+                        [
+                            {
+                                "name": ingredient.name,
+                                "amount": ingredient.amount,
+                                "unit": ingredient.unit,
+                            }
+                            for ingredient in input.ingredient_details
+                        ]
+                        if input.ingredient_details is not None
+                        else None
+                    ),
                     "steps": input.steps,
                     "prep_time_minutes": input.prep_time_minutes,
                     "servings": input.servings,
@@ -933,6 +984,11 @@ class Mutation:
             "is_private": not input.publish,
             "created_at": created_at,
         }
+        if recipe_data.ingredient_details is not None:
+            recipe_document["ingredient_details"] = [
+                ingredient.model_dump()
+                for ingredient in recipe_data.ingredient_details
+            ]
 
         result = await get_database()["recipes"].insert_one(recipe_document)
         return Recipe(
@@ -990,6 +1046,18 @@ class Mutation:
                     "title": input.title,
                     "description": input.description or "",
                     "ingredients": input.ingredients,
+                    "ingredient_details": (
+                        [
+                            {
+                                "name": ingredient.name,
+                                "amount": ingredient.amount,
+                                "unit": ingredient.unit,
+                            }
+                            for ingredient in input.ingredient_details
+                        ]
+                        if input.ingredient_details is not None
+                        else None
+                    ),
                     "steps": input.steps,
                     "prep_time_minutes": input.prep_time_minutes,
                     "servings": input.servings,
@@ -1040,6 +1108,11 @@ class Mutation:
             "difficulty": recipe_data.difficulty,
             "collection_id": collection_object_id,
         }
+        if recipe_data.ingredient_details is not None:
+            update_fields["ingredient_details"] = [
+                ingredient.model_dump()
+                for ingredient in recipe_data.ingredient_details
+            ]
         if input.nutrition is not None:
             update_fields["nutrition"] = nutrition_to_document(
                 recipe_data.nutrition

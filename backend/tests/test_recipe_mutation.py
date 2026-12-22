@@ -747,7 +747,12 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
                 context_value=SimpleNamespace(user={"sub": "user-123"}),
             )
             listed = await schema.execute(
-                "{ myRecipes { id title imageUrl } }",
+                """
+                { myRecipes {
+                    id title imageUrl
+                    ingredientDetails { name amount unit }
+                } }
+                """,
                 context_value=SimpleNamespace(user={"sub": "user-123"}),
             )
 
@@ -766,6 +771,75 @@ class CreateRecipeMutationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             listed.data["myRecipes"][0]["imageUrl"],
             "https://img.youtube.com/vi/abcdefghijk/hqdefault.jpg",
+        )
+        self.assertEqual(
+            listed.data["myRecipes"][0]["ingredientDetails"],
+            [{"name": "2 tomatoes", "amount": None, "unit": None}],
+        )
+
+    async def test_round_trips_structured_ingredient_details(self) -> None:
+        database = FakeDatabase()
+        create = """
+            mutation Create($input: CreateRecipeInput!) {
+              createRecipe(input: $input) { id }
+            }
+        """
+        update = """
+            mutation Update($id: String!, $input: UpdateRecipeInput!) {
+              updateRecipe(recipeId: $id, input: $input)
+            }
+        """
+        recipe_input = {
+            "title": "Quinoa bowl",
+            "ingredients": ["1.5 cup cooked quinoa"],
+            "ingredientDetails": [
+                {"name": "cooked quinoa", "amount": 1.5, "unit": "cup"}
+            ],
+            "prepTimeMinutes": 20,
+            "servings": 2,
+            "mealType": "lunch",
+        }
+
+        with patch("app.recipes.schema.get_database", return_value=database):
+            created = await schema.execute(
+                create,
+                variable_values={"input": recipe_input},
+                context_value=SimpleNamespace(user={"sub": "user-123"}),
+            )
+            recipe_id = created.data["createRecipe"]["id"]
+            updated = await schema.execute(
+                update,
+                variable_values={
+                    "id": recipe_id,
+                    "input": {
+                        **recipe_input,
+                        "ingredientDetails": [
+                            {"name": "cooked quinoa", "amount": 2, "unit": "cups"}
+                        ],
+                        "ingredients": ["2 cups cooked quinoa"],
+                    },
+                },
+                context_value=SimpleNamespace(user={"sub": "user-123"}),
+            )
+            listed = await schema.execute(
+                """
+                { myRecipes {
+                    ingredientDetails { name amount unit }
+                } }
+                """,
+                context_value=SimpleNamespace(user={"sub": "user-123"}),
+            )
+
+        self.assertIsNone(created.errors)
+        self.assertIsNone(updated.errors)
+        self.assertIsNone(listed.errors)
+        self.assertEqual(
+            database.recipes.documents[0]["ingredient_details"],
+            [{"name": "cooked quinoa", "amount": 2.0, "unit": "cups"}],
+        )
+        self.assertEqual(
+            listed.data["myRecipes"][0]["ingredientDetails"],
+            [{"name": "cooked quinoa", "amount": 2.0, "unit": "cups"}],
         )
 
     async def test_lists_only_current_users_recipes_newest_first(self) -> None:

@@ -4,7 +4,14 @@ import re
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictInt,
+    field_validator,
+    model_validator,
+)
 
 from app.recipes.metadata import RECIPE_DIFFICULTIES
 
@@ -40,12 +47,23 @@ class RecipeNutritionData(BaseModel):
     )
 
 
+class RecipeIngredientData(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=200)
+    amount: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    unit: str | None = Field(default=None, max_length=40)
+
+
 class RecipeCreateData(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     title: str = Field(min_length=1)
     description: str = ""
     ingredients: list[str] = Field(min_length=1)
+    ingredient_details: list[RecipeIngredientData] | None = Field(
+        default=None, min_length=1
+    )
     steps: list[str] = Field(default_factory=list)
     prep_time_minutes: StrictInt = Field(gt=0)
     servings: StrictInt = Field(gt=0)
@@ -100,6 +118,15 @@ class RecipeCreateData(BaseModel):
                 if ingredient.strip()
             ]
         return value
+
+    @model_validator(mode="after")
+    def validate_ingredient_details(self) -> "RecipeCreateData":
+        if (
+            self.ingredient_details is not None
+            and len(self.ingredient_details) != len(self.ingredients)
+        ):
+            raise ValueError("Ingredient details must match the ingredient list")
+        return self
 
     @field_validator("steps", mode="before")
     @classmethod

@@ -28,6 +28,38 @@ class RecipeCreateDataTests(unittest.TestCase):
         self.assertEqual(recipe.ingredients, ["2 tomatoes", "salt"])
         self.assertEqual(recipe.steps, ["Simmer the tomatoes."])
 
+    def test_validates_and_normalizes_structured_ingredient_details(self) -> None:
+        recipe_data = {
+            **self.valid_recipe,
+            "ingredients": ["cooked quinoa"],
+        }
+        recipe = RecipeCreateData.model_validate(
+            {
+                **recipe_data,
+                "ingredient_details": [
+                    {"name": "  cooked quinoa  ", "amount": 1.5, "unit": " cup "}
+                ],
+            }
+        )
+
+        self.assertEqual(recipe.ingredient_details[0].name, "cooked quinoa")
+        self.assertEqual(recipe.ingredient_details[0].amount, 1.5)
+        self.assertEqual(recipe.ingredient_details[0].unit, "cup")
+
+        for invalid_fields in (
+            {"ingredient_details": [{"name": " ", "amount": 1, "unit": "cup"}]},
+            {"ingredient_details": [{"name": "quinoa", "amount": 0, "unit": "cup"}]},
+            {
+                "ingredients": ["quinoa", "salt"],
+                "ingredient_details": [{"name": "quinoa"}],
+            },
+        ):
+            with self.subTest(invalid_fields=invalid_fields):
+                with self.assertRaises(ValidationError):
+                    RecipeCreateData.model_validate(
+                    {**recipe_data, **invalid_fields}
+                    )
+
     def test_validates_youtube_thumbnail_url(self) -> None:
         image_url = "https://img.youtube.com/vi/abcdefghijk/hqdefault.jpg"
         recipe = RecipeCreateData.model_validate(
