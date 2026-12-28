@@ -42,6 +42,11 @@ JWT_SECRET=<at-least-32-random-bytes>
 ```
 
 The database name defaults to `cheffin`. Do not commit `backend/.env`.
+Ingredient-based nutrition estimates use the USDA FoodData Central API. Set
+`USDA_FDC_API_KEY` in `backend/.env` to enable the nutrition lookup.
+Volume amounts use matching USDA portions where available, with limited density
+fallbacks for water, broth/stock, plain dairy milk, and cooking oils. Other
+unmatched or ambiguous measurements require a gram amount.
 Recipe drafting uses the OpenAI API. Set `OPENAI_API_KEY` in `backend/.env`;
 recipe import fails with a configuration error without it. The model defaults
 to `gpt-4o-mini`; set `RECIPE_LLM_MODEL` to use another model that supports

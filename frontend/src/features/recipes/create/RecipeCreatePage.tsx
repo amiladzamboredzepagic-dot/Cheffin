@@ -12,7 +12,7 @@ import {
 import { RecipeEntrySection } from './components/RecipeEntrySection'
 import { ENTRY_MODE, type EntryMode } from './components/recipeEntryMode'
 import { RecipePreviewCard } from './components/RecipePreviewCard'
-import type { RecipeDraft } from '../recipes.graphql'
+import type { RecipeDraft, RecipeNutritionInput } from '../recipes.graphql'
 
 const PAGE_INTRO_KEYS: Record<
   EntryMode,
@@ -94,6 +94,11 @@ export function RecipeCreatePage({
             draft={draft}
             isImporting={isImporting}
             onDraftChange={setDraft}
+            onNutritionChange={(nutrition: RecipeNutritionInput) =>
+              setDraft((current) =>
+                current ? { ...current, nutrition } : current,
+              )
+            }
             onRequestManual={() => onEntryModeChange(ENTRY_MODE.MANUAL)}
           />
         )}
