@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     jwt_secret: str | None = None
     google_client_id: str | None = None
     openai_api_key: str | None = None
+    usda_fdc_api_key: str | None = None
     recipe_llm_model: str = "gpt-4o-mini"
     transcription_model: str = "gpt-4o-mini-transcribe"
     youtube_max_duration_seconds: int = 1800

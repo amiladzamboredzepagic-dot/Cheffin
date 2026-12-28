@@ -68,6 +68,7 @@ export function useManualRecipeDraft({
     fiberG: initialRecipe?.nutrition?.fiberG ?? null,
     fatG: initialRecipe?.nutrition?.fatG ?? null,
     sodiumMg: initialRecipe?.nutrition?.sodiumMg ?? null,
+    source: initialRecipe?.nutrition?.source,
   }))
   const [mealType, setMealType] = useState<RecipeMealType | null>(
     initialRecipe?.mealType ?? null,

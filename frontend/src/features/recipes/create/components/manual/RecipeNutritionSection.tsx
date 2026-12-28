@@ -1,7 +1,9 @@
+import { Chip } from '@mui/material'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormTextField } from '../../../../../components/ui/forms/FormTextField'
 import type { RecipeNutritionInput } from '../../../recipes.graphql'
+import type { RecipeNutritionLookupStatus } from '../../hooks/useRecipeNutritionEstimate'
 import {
   ManualDetailsGrid,
   ManualRecipePanel,
@@ -11,6 +13,9 @@ import {
 
 interface RecipeNutritionSectionProps {
   values: RecipeNutritionInput
+  status: RecipeNutritionLookupStatus
+  errorMessage?: string
+  incompleteMessage?: string
   onChange: (values: RecipeNutritionInput) => void
 }
 
@@ -25,6 +30,9 @@ const nutritionFields = [
 
 export function RecipeNutritionSection({
   values,
+  status,
+  errorMessage,
+  incompleteMessage,
   onChange,
 }: RecipeNutritionSectionProps) {
   const { t } = useTranslation()
@@ -36,8 +44,31 @@ export function RecipeNutritionSection({
         {t('recipeCreate.nutritionPerServing')}
       </ManualSectionTitle>
       <ManualSectionHint id={hintId}>
-        {t('recipeCreate.nutritionHint')}
+        {errorMessage ??
+          t(
+            status === 'error'
+              ? 'recipeCreate.nutritionLookupError'
+              : status === 'incomplete'
+                ? (incompleteMessage ??
+                  t('recipeCreate.nutritionLookupInstructions'))
+                : status === 'loading'
+                  ? 'recipeCreate.nutritionLookupLoading'
+                  : 'recipeCreate.nutritionHint',
+          )}
       </ManualSectionHint>
+      {values.source === 'usda_food_data_central' && (
+        <Chip
+          component="a"
+          href="https://fdc.nal.usda.gov/"
+          target="_blank"
+          rel="noreferrer"
+          label={t('recipeCreate.nutritionSource')}
+          size="small"
+          color="success"
+          variant="filled"
+          sx={{ alignSelf: 'flex-start' }}
+        />
+      )}
       <ManualDetailsGrid>
         {nutritionFields.map(({ field, label, step }) => (
           <FormTextField
@@ -45,19 +76,23 @@ export function RecipeNutritionSection({
             label={t(`recipeCreate.${label}`)}
             type="number"
             value={values[field] ?? ''}
+            slotProps={{
+              htmlInput: {
+                min: 0,
+                step,
+                readOnly:
+                  status === 'loading' ||
+                  values.source === 'usda_food_data_central',
+                'aria-describedby': hintId,
+              },
+            }}
             onChange={(event) => {
+              if (values.source === 'usda_food_data_central') return
               const rawValue = event.target.value
               const value = rawValue === '' ? null : Number(rawValue)
               if (value === null || Number.isFinite(value)) {
                 onChange({ ...values, [field]: value })
               }
-            }}
-            slotProps={{
-              htmlInput: {
-                min: 0,
-                step,
-                'aria-describedby': hintId,
-              },
             }}
           />
         ))}

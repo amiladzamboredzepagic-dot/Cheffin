@@ -33,6 +33,7 @@ Difficulty = str
 class RecipeNutritionData(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    source: Literal["creator_entered", "usda_food_data_central"] | None = None
     calories_kcal: float | None = Field(
         default=None, ge=0, le=10000, allow_inf_nan=False
     )

@@ -1,4 +1,4 @@
-import { Box, Stack, Typography } from '@mui/material'
+import { Box, Chip, Stack, Typography } from '@mui/material'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { RecipeNutrition } from '../../recipes.graphql'
@@ -56,13 +56,30 @@ export function RecipeNutritionFacts({ nutrition }: RecipeNutritionFactsProps) {
         >
           {t('recipeDetails.nutritionPerServing')}
         </Typography>
+        {nutrition.source === 'usda_food_data_central' && (
+          <Chip
+            component="a"
+            href="https://fdc.nal.usda.gov/"
+            target="_blank"
+            rel="noreferrer"
+            label={t('recipeDetails.nutritionSource')}
+            size="small"
+            color="success"
+            variant="filled"
+            sx={{ alignSelf: 'flex-start' }}
+          />
+        )}
         <RecipeNutrientHighlights nutrition={nutrition} />
         <RecipeNutritionValues
           nutrition={nutrition}
           numberFormat={numberFormat}
         />
         <Typography sx={{ color: 'text.secondary', fontSize: 11 }}>
-          {t('recipeDetails.nutritionNote')}
+          {t(
+            nutrition.source === 'usda_food_data_central'
+              ? 'recipeDetails.nutritionApiNote'
+              : 'recipeDetails.nutritionNote',
+          )}
         </Typography>
       </Stack>
     </Box>

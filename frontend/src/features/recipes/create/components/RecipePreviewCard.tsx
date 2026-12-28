@@ -1,12 +1,21 @@
 import { CircleCheck, Sparkles } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loading } from '../../../../components/ui/feedback/Loading'
 import { Flex } from '../../../../components/ui/layout/Flex'
 import { useRecipeMetadataQuery } from '../../hooks/useRecipeMetadataQuery'
-import type { RecipeDraft } from '../../recipes.graphql'
+import {
+  parseRecipeIngredientText,
+  toRecipeIngredientInputs,
+} from '../../recipeIngredients'
+import {
+  type RecipeDraft,
+  type RecipeNutritionInput,
+} from '../../recipes.graphql'
+import { useRecipeNutritionEstimate } from '../hooks/useRecipeNutritionEstimate'
 import { RecipePreviewEditor } from './RecipePreviewEditor'
 import { RecipePreviewLists } from './RecipePreviewLists'
+import { RecipePreviewNutrition } from './RecipePreviewNutrition'
 import { RecipePreviewSummary } from './RecipePreviewSummary'
 import {
   PreviewLabel,
@@ -23,6 +32,7 @@ interface RecipePreviewCardProps {
   draft: RecipeDraft | null
   isImporting: boolean
   onDraftChange: (draft: RecipeDraft) => void
+  onNutritionChange: (nutrition: RecipeNutritionInput) => void
   onRequestManual: () => void
 }
 
@@ -30,6 +40,7 @@ export function RecipePreviewCard({
   draft,
   isImporting,
   onDraftChange,
+  onNutritionChange,
   onRequestManual,
 }: RecipePreviewCardProps) {
   const { t } = useTranslation()
@@ -43,6 +54,26 @@ export function RecipePreviewCard({
     loading: metadataLoading,
     error: metadataError,
   } = useRecipeMetadataQuery()
+  const draftIngredientDetails = draft?.ingredientDetails
+  const draftIngredients = draft?.ingredients
+  const ingredientDrafts = useMemo(
+    () =>
+      draftIngredientDetails ??
+      draftIngredients?.map(parseRecipeIngredientText) ??
+      [],
+    [draftIngredientDetails, draftIngredients],
+  )
+  const nutritionIngredients = useMemo(
+    () => toRecipeIngredientInputs(ingredientDrafts),
+    [ingredientDrafts],
+  )
+  const nutritionEstimate = useRecipeNutritionEstimate(
+    nutritionIngredients,
+    draft?.servings ?? null,
+    onNutritionChange,
+    draft !== null,
+  )
+  const nutrition = draft?.nutrition
 
   const metadata = draft
     ? [
@@ -95,15 +126,28 @@ export function RecipePreviewCard({
           </PreviewStatus>
           <RecipePreviewSummary draft={draft} metadata={metadata} />
           {draft ? (
-            isEditing ? (
-              <RecipePreviewEditor
-                draft={draft}
-                metadata={editorMetadata}
-                onDraftChange={onDraftChange}
+            <>
+              <RecipePreviewNutrition
+                nutrition={nutrition}
+                status={nutritionEstimate.status}
+                errorMessage={nutritionEstimate.errorMessage}
+                incompleteMessage={nutritionEstimate.incompleteMessage}
               />
-            ) : (
-              <RecipePreviewLists draft={draft} />
-            )
+              {isEditing ? (
+                <RecipePreviewEditor
+                  draft={draft}
+                  metadata={editorMetadata}
+                  onDraftChange={onDraftChange}
+                  nutritionStatus={nutritionEstimate.status}
+                  nutritionErrorMessage={nutritionEstimate.errorMessage}
+                  nutritionIncompleteMessage={
+                    nutritionEstimate.incompleteMessage
+                  }
+                />
+              ) : (
+                <RecipePreviewLists draft={draft} />
+              )}
+            </>
           ) : (
             <RecipePreviewLists draft={null} />
           )}

@@ -61,6 +61,11 @@ const INGREDIENT_UNITS = new Set([
   'slices',
   'piece',
   'pieces',
+  'whole',
+  'each',
+  'ea',
+  'unit',
+  'units',
   'can',
   'cans',
   'package',
@@ -166,7 +171,9 @@ export function parseRecipeIngredientText(
   if (match[2] === '' && !hasUnit) {
     return { name: rawName, amount: '', unit: '' }
   }
-  const name = (hasUnit ? unitMatch[2] : remainder).trim()
+  const name = (hasUnit ? unitMatch[2] : remainder)
+    .trim()
+    .replace(/^of\s+/i, '')
   if (!name) {
     return { name: rawName, amount: '', unit: '' }
   }

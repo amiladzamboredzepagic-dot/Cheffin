@@ -17,6 +17,7 @@ from app.recipes.metadata import (
     RECIPE_DIETARY_PREFERENCES,
     RECIPE_DIFFICULTIES,
 )
+from app.recipes.nutrition import estimate_recipe_nutrition
 from app.recipes.models import (
     CollectionCreateData,
     CuisineCreateData,
@@ -74,11 +75,19 @@ class RecipeNutritionInput:
     fiber_g: float | None = None
     fat_g: float | None = None
     sodium_mg: float | None = None
+    source: str | None = None
+
+
+@strawberry.input
+class RecipeIngredientInput:
+    name: str
+    amount: float | None = None
+    unit: str | None = None
 
 
 def recipe_nutrition_input_data(
     nutrition: RecipeNutritionInput | None,
-) -> dict[str, float | None] | None:
+) -> dict[str, Any] | None:
     if nutrition is None:
         return None
     return {
@@ -88,6 +97,7 @@ def recipe_nutrition_input_data(
         "fiber_g": nutrition.fiber_g,
         "fat_g": nutrition.fat_g,
         "sodium_mg": nutrition.sodium_mg,
+        "source": nutrition.source,
     }
 
 
@@ -99,7 +109,10 @@ def nutrition_to_document(
     values = nutrition.model_dump(exclude_none=True)
     if not values:
         return None
-    return {**values, "source": "creator_entered"}
+    return {
+        **values,
+        "source": nutrition.source or "creator_entered",
+    }
 
 
 def to_recipe_nutrition(value: Any) -> RecipeNutrition | None:
@@ -319,6 +332,29 @@ class RecipeMetadata:
 
 @strawberry.type
 class Query:
+    @strawberry.field
+    async def estimate_recipe_nutrition(
+        self,
+        info: strawberry.Info,
+        ingredients: list[RecipeIngredientInput],
+        servings: int,
+    ) -> RecipeNutrition:
+        require_owner_id(info)
+        if not 1 <= len(ingredients) <= 30 or servings <= 0:
+            raise GraphQLError("Provide valid ingredient and serving amounts.")
+        values = await estimate_recipe_nutrition(
+            [
+                {
+                    "name": ingredient.name,
+                    "amount": ingredient.amount,
+                    "unit": ingredient.unit,
+                }
+                for ingredient in ingredients
+            ],
+            servings,
+        )
+        return RecipeNutrition(**values)
+
     @strawberry.field
     async def recipe_metadata(self, info: strawberry.Info) -> RecipeMetadata:
         custom_preferences: list[str] = []
@@ -634,13 +670,6 @@ class Query:
             )
             async for saved_document in cursor
         ]
-
-
-@strawberry.input
-class RecipeIngredientInput:
-    name: str
-    amount: float | None = None
-    unit: str | None = None
 
 
 @strawberry.input

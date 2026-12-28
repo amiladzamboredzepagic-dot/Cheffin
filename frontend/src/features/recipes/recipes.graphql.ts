@@ -9,10 +9,11 @@ export interface RecipeNutritionInput {
   fiberG: number | null
   fatG: number | null
   sodiumMg: number | null
+  source?: 'creator_entered' | 'usda_food_data_central'
 }
 
 export interface RecipeNutrition extends RecipeNutritionInput {
-  source: string
+  source: 'creator_entered' | 'usda_food_data_central'
 }
 
 export const EMPTY_RECIPE_NUTRITION: RecipeNutritionInput = {
@@ -23,6 +24,36 @@ export const EMPTY_RECIPE_NUTRITION: RecipeNutritionInput = {
   fatG: null,
   sodiumMg: null,
 }
+
+export interface EstimateRecipeNutritionData {
+  estimateRecipeNutrition: RecipeNutrition
+}
+
+export interface EstimateRecipeNutritionVariables {
+  ingredients: {
+    name: string
+    amount: number | null
+    unit: string | null
+  }[]
+  servings: number
+}
+
+export const ESTIMATE_RECIPE_NUTRITION = gql`
+  query EstimateRecipeNutrition(
+    $ingredients: [RecipeIngredientInput!]!
+    $servings: Int!
+  ) {
+    estimateRecipeNutrition(ingredients: $ingredients, servings: $servings) {
+      caloriesKcal
+      proteinG
+      carbohydratesG
+      fiberG
+      fatG
+      sodiumMg
+      source
+    }
+  }
+`
 
 export interface RecipeDraft {
   title: string

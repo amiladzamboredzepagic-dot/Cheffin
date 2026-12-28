@@ -1,5 +1,6 @@
-import type { Dispatch, SetStateAction } from 'react'
+import { useMemo, type Dispatch, type SetStateAction } from 'react'
 import type { RecipeMealType } from '../../recipeMetadata'
+import type { RecipeNutritionLookupStatus } from '../hooks/useRecipeNutritionEstimate'
 import { EMPTY_RECIPE_NUTRITION, type RecipeDraft } from '../../recipes.graphql'
 import {
   formatRecipeIngredientDraft,
@@ -31,19 +32,29 @@ interface RecipePreviewEditorProps {
   draft: RecipeDraft
   metadata: RecipePreviewMetadata
   onDraftChange: (draft: RecipeDraft) => void
+  nutritionStatus: RecipeNutritionLookupStatus
+  nutritionErrorMessage?: string
+  nutritionIncompleteMessage?: string
 }
 
 export function RecipePreviewEditor({
   draft,
   metadata,
   onDraftChange,
+  nutritionStatus,
+  nutritionErrorMessage,
+  nutritionIncompleteMessage,
 }: RecipePreviewEditorProps) {
   const updateDraft = (updates: Partial<RecipeDraft>) => {
     onDraftChange({ ...draft, ...updates })
   }
 
-  const ingredientDrafts =
-    draft.ingredientDetails ?? draft.ingredients.map(parseRecipeIngredientText)
+  const ingredientDrafts = useMemo(
+    () =>
+      draft.ingredientDetails ??
+      draft.ingredients.map(parseRecipeIngredientText),
+    [draft.ingredientDetails, draft.ingredients],
+  )
   const setIngredients: Dispatch<SetStateAction<RecipeIngredientDraft[]>> = (
     next,
   ) => {
@@ -105,6 +116,9 @@ export function RecipePreviewEditor({
         />
         <RecipeNutritionSection
           values={draft.nutrition ?? EMPTY_RECIPE_NUTRITION}
+          status={nutritionStatus}
+          errorMessage={nutritionErrorMessage}
+          incompleteMessage={nutritionIncompleteMessage}
           onChange={(nutrition) => updateDraft({ nutrition })}
         />
         <RecipePreferencesSection

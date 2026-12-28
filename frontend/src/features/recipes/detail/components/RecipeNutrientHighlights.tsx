@@ -63,7 +63,11 @@ export function RecipeNutrientHighlights({
         })}
       </Flex>
       <Typography sx={{ color: 'text.secondary', fontSize: 11, mt: 1 }}>
-        {t('recipeDetails.nutrientHighlightsNote')}{' '}
+        {t(
+          nutrition.source === 'usda_food_data_central'
+            ? 'recipeDetails.nutrientHighlightsApiNote'
+            : 'recipeDetails.nutrientHighlightsNote',
+        )}{' '}
         <Link
           href={NUTRITION_CLAIMS_REGULATION_URL}
           target="_blank"

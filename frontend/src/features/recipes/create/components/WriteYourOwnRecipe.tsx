@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ManualRecipeLayout,
@@ -8,7 +9,9 @@ import { WriteYourOwnRecipeFields } from './WriteYourOwnRecipeFields'
 import { useRecipeMetadataQuery } from '../../hooks/useRecipeMetadataQuery'
 import { useManualRecipeDraft } from '../hooks/useManualRecipeDraft'
 import { useManualRecipeSubmission } from '../hooks/useManualRecipeSubmission'
+import { useRecipeNutritionEstimate } from '../hooks/useRecipeNutritionEstimate'
 import type { WriteYourOwnRecipeProps } from './writeYourOwnRecipe.types'
+import { toRecipeIngredientInputs } from '../../recipeIngredients'
 
 export type { RecipeToEdit } from './writeYourOwnRecipe.types'
 
@@ -38,6 +41,15 @@ export function WriteYourOwnRecipe({
     error: metadataError,
   } = useRecipeMetadataQuery()
   const { values } = draft
+  const nutritionIngredients = useMemo(
+    () => toRecipeIngredientInputs(values.ingredients),
+    [values.ingredients],
+  )
+  const nutritionEstimate = useRecipeNutritionEstimate(
+    nutritionIngredients,
+    Number(values.servings) || null,
+    draft.setNutrition,
+  )
 
   return (
     <ManualRecipeLayout
@@ -85,7 +97,13 @@ export function WriteYourOwnRecipe({
           onServingsChange: draft.setServings,
           onMealTypeChange: draft.setMealType,
         }}
-        nutrition={{ values: values.nutrition, onChange: draft.setNutrition }}
+        nutrition={{
+          values: values.nutrition,
+          status: nutritionEstimate.status,
+          errorMessage: nutritionEstimate.errorMessage,
+          incompleteMessage: nutritionEstimate.incompleteMessage,
+          onChange: draft.setNutrition,
+        }}
         preferences={{
           dietaryPreferences: values.dietaryPreferences,
           supportedDietaryPreferences,
