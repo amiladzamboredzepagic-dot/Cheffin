@@ -58,6 +58,25 @@ class FakeCollection:
             ]
         )
 
+    def aggregate(self, pipeline: list[dict]) -> FakeCursor:
+        recipe_ids = pipeline[0]["$match"]["recipe_id"]["$in"]
+        counts: dict[str, int] = {}
+        for document in self.documents:
+            recipe_id = document.get("recipe_id")
+            if recipe_id in recipe_ids:
+                counts[recipe_id] = counts.get(recipe_id, 0) + 1
+        return FakeCursor(
+            [
+                {"_id": recipe_id, "likes_count": count}
+                for recipe_id, count in counts.items()
+            ]
+        )
+
+    async def count_documents(self, query: dict) -> int:
+        return sum(
+            self.matches(document, query) for document in self.documents
+        )
+
     async def update_one(
         self, query: dict, update: dict, upsert: bool = False
     ) -> SimpleNamespace:
@@ -132,19 +151,21 @@ class RecipeLikeTests(unittest.IsolatedAsyncioTestCase):
 
         with patch("app.recipes.schema.get_database", return_value=database):
             public = await schema.execute(
-                "{ publicRecipes { id isLiked } }",
+                "{ publicRecipes { id isLiked likesCount } }",
                 context_value=context,
             )
             details = await schema.execute(
-                "query Details($id: String!) { recipeDetails(recipeId: $id) { isLiked } }",
+                "query Details($id: String!) { recipeDetails(recipeId: $id) { isLiked likesCount } }",
                 variable_values={"id": str(recipe_id)},
                 context_value=context,
             )
 
         self.assertIsNone(public.errors)
         self.assertEqual(public.data["publicRecipes"][0]["isLiked"], True)
+        self.assertEqual(public.data["publicRecipes"][0]["likesCount"], 1)
         self.assertIsNone(details.errors)
         self.assertTrue(details.data["recipeDetails"]["isLiked"])
+        self.assertEqual(details.data["recipeDetails"]["likesCount"], 1)
 
         with patch("app.graphql.social.get_database", return_value=database):
             unlike = await schema.execute(
@@ -163,6 +184,15 @@ class RecipeLikeTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(unlike.data["setRecipeLike"])
         self.assertFalse(repeated_unlike.data["setRecipeLike"])
         self.assertEqual(database.recipe_likes.documents, [])
+
+        with patch("app.recipes.schema.get_database", return_value=database):
+            after_unlike = await schema.execute(
+                "{ publicRecipes { likesCount } }",
+                context_value=context,
+            )
+
+        self.assertIsNone(after_unlike.errors)
+        self.assertEqual(after_unlike.data["publicRecipes"][0]["likesCount"], 0)
 
     async def test_like_rejects_own_private_and_invalid_recipes(self) -> None:
         owner_id = str(ObjectId())

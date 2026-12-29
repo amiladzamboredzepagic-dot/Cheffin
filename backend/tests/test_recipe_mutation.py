@@ -124,6 +124,20 @@ class FakeUserMetadataCollection:
             ]
         )
 
+    def aggregate(self, pipeline: list[dict]) -> FakeRecipeCursor:
+        recipe_ids = pipeline[0]["$match"]["recipe_id"]["$in"]
+        counts: dict[str, int] = {}
+        for document in self.documents:
+            recipe_id = document.get("recipe_id")
+            if recipe_id in recipe_ids:
+                counts[recipe_id] = counts.get(recipe_id, 0) + 1
+        return FakeRecipeCursor(
+            [
+                {"_id": recipe_id, "likes_count": count}
+                for recipe_id, count in counts.items()
+            ]
+        )
+
     async def find_one(self, query: dict) -> dict | None:
         return next(
             (

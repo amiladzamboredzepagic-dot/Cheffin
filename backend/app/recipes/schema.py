@@ -197,6 +197,7 @@ class PublicRecipe:
     is_mine: bool
     is_followed: bool
     is_liked: bool
+    likes_count: int
     nutrition: RecipeNutrition | None
 
 
@@ -247,6 +248,7 @@ def to_public_recipe(
     owner_id: str | None,
     followed_owner_ids: set[str] | None = None,
     liked_recipe_ids: set[str] | None = None,
+    like_counts: dict[str, int] | None = None,
 ) -> PublicRecipe:
     photo = document.get("photo")
     return PublicRecipe(
@@ -272,6 +274,7 @@ def to_public_recipe(
         ),
         is_liked=liked_recipe_ids is not None
         and str(document["_id"]) in liked_recipe_ids,
+        likes_count=(like_counts or {}).get(str(document["_id"]), 0),
         nutrition=to_recipe_nutrition(document.get("nutrition")),
     )
 
@@ -289,6 +292,31 @@ async def get_liked_recipe_ids(
         {"owner_id": owner_id, "recipe_id": {"$in": recipe_ids}}
     )
     return {relation["recipe_id"] async for relation in cursor}
+
+
+async def get_recipe_like_counts(
+    database: Any,
+    documents: list[dict[str, Any]],
+) -> dict[str, int]:
+    if not documents:
+        return {}
+
+    recipe_ids = [str(document["_id"]) for document in documents]
+    cursor = database["recipe_likes"].aggregate(
+        [
+            {"$match": {"recipe_id": {"$in": recipe_ids}}},
+            {
+                "$group": {
+                    "_id": "$recipe_id",
+                    "likes_count": {"$sum": 1},
+                }
+            },
+        ]
+    )
+    return {
+        result["_id"]: result["likes_count"]
+        async for result in cursor
+    }
 
 
 @strawberry.type
@@ -311,6 +339,7 @@ class RecipeDetails:
     is_private: bool
     is_mine: bool
     is_liked: bool
+    likes_count: int
     creator: RecipeCreator | None
     nutrition: RecipeNutrition | None
 
@@ -480,12 +509,14 @@ class Query:
             key=lambda document: document.get("owner_id") not in followed_owner_ids
         )
         liked_recipe_ids = await get_liked_recipe_ids(database, owner_id, recipes)
+        like_counts = await get_recipe_like_counts(database, recipes)
         return [
             to_public_recipe(
                 document,
                 owner_id,
                 followed_owner_ids,
                 liked_recipe_ids,
+                like_counts,
             )
             for document in recipes
         ]
@@ -523,6 +554,7 @@ class Query:
         liked_recipe_ids = await get_liked_recipe_ids(
             database, viewer_id, recipe_documents
         )
+        like_counts = await get_recipe_like_counts(database, recipe_documents)
         return UserProfile(
             id=canonical_id,
             first_name=user.get("first_name"),
@@ -537,6 +569,7 @@ class Query:
                     viewer_id,
                     {canonical_id} if is_following else set(),
                     liked_recipe_ids,
+                    like_counts,
                 )
                 for document in recipe_documents
             ],
@@ -575,6 +608,9 @@ class Query:
                 {"owner_id": owner_id, "recipe_id": str(document["_id"])}
             )
             is not None
+        )
+        likes_count = await database["recipe_likes"].count_documents(
+            {"recipe_id": str(document["_id"])}
         )
         creator_document = (
             await database["users"].find_one(
@@ -619,6 +655,7 @@ class Query:
             is_private=document.get("is_private", True),
             is_mine=owner_id is not None and document.get("owner_id") == owner_id,
             is_liked=is_liked,
+            likes_count=likes_count,
             creator=(
                 RecipeCreator(
                     id=str(creator_document["_id"]),
