@@ -1,62 +1,65 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Heart } from 'lucide-react'
-import { ActionButton } from './ui/actions/ActionButton'
-import { LikeButton } from './RecipeCard.styles'
+import { FeedbackSnackbar } from './ui/feedback/FeedbackSnackbar'
+import { useAuth } from '../context/useAuth'
+import { useSetRecipeLikeMutation } from '../features/recipes/hooks/useSetRecipeLikeMutation'
+import { RecipeLikeControl } from './RecipeLikeControl'
 
 interface RecipeLikeButtonProps {
+  recipeId: string
   title: string
   liked?: boolean
-  onLikedChange?: (liked: boolean) => void
-  display?: 'icon' | 'action'
+  display?: 'inline' | 'action'
 }
 
 export function RecipeLikeButton({
+  recipeId,
   title,
   liked = false,
-  onLikedChange,
-  display = 'icon',
+  display = 'inline',
 }: RecipeLikeButtonProps) {
   const { t } = useTranslation()
   const [localLiked, setLocalLiked] = useState(liked)
-  const isLiked = onLikedChange ? liked : localLiked
+  const [errorOpen, setErrorOpen] = useState(false)
+  const { isAuthenticated, requireAuthentication } = useAuth()
+  const { setRecipeLike, loading } = useSetRecipeLikeMutation()
+  const isLiked = localLiked
   const label = t(isLiked ? 'recipeCard.unlike' : 'recipeCard.like', { title })
 
-  const heart = (
-    <Heart
-      size={17}
-      strokeWidth={1.7}
-      fill={isLiked ? 'currentColor' : 'none'}
-      aria-hidden="true"
-    />
-  )
+  const handleClick = async () => {
+    if (loading) return
+    if (!isAuthenticated) {
+      requireAuthentication()
+      return
+    }
 
-  const handleClick = () => {
-    if (onLikedChange) onLikedChange(!isLiked)
-    else setLocalLiked((current) => !current)
-  }
-
-  if (display === 'action') {
-    return (
-      <ActionButton
-        kind="secondary"
-        startIcon={heart}
-        onClick={handleClick}
-        aria-pressed={isLiked}
-        text={label}
-        sx={{ maxWidth: '100%', px: 2.5, borderRadius: 5 }}
-      />
-    )
+    setErrorOpen(false)
+    try {
+      setLocalLiked(await setRecipeLike(recipeId, !isLiked))
+    } catch (error) {
+      console.error('Failed to update recipe like:', error)
+      setErrorOpen(true)
+    }
   }
 
   return (
-    <LikeButton
-      aria-label={label}
-      aria-pressed={isLiked}
-      onClick={handleClick}
-      size="small"
-    >
-      {heart}
-    </LikeButton>
+    <>
+      <RecipeLikeControl
+        display={display}
+        isLiked={isLiked}
+        label={label}
+        actionText={t(
+          isLiked ? 'recipeCard.likedAction' : 'recipeCard.likeAction',
+        )}
+        loading={loading}
+        onClick={() => void handleClick()}
+      />
+      <FeedbackSnackbar
+        open={errorOpen}
+        severity="error"
+        message={t('recipeCard.likeFailed')}
+        onClose={() => setErrorOpen(false)}
+      />
+    </>
   )
 }

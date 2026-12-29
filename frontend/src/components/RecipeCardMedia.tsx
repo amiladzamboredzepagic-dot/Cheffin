@@ -1,12 +1,9 @@
-import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { Bookmark, ImageOff, Play } from 'lucide-react'
-import { RecipeLikeButton } from './RecipeLikeButton'
+import { ImageOff, Play } from 'lucide-react'
+import { RecipeCardSaveButton } from './RecipeCardSaveButton'
 import {
   Media,
   Photograph,
   PhotoPlaceholder,
-  SaveButton,
   VideoBadge,
 } from './RecipeCard.styles'
 
@@ -17,10 +14,7 @@ interface RecipeCardMediaProps {
   videoDuration?: string
   saved: boolean
   onSavedChange?: (saved: boolean) => void
-  liked?: boolean
-  onLikedChange?: (liked: boolean) => void
   showSaveButton: boolean
-  showLikeButton: boolean
   saveDisabled: boolean
   hasOpenAction: boolean
 }
@@ -32,17 +26,10 @@ export function RecipeCardMedia({
   videoDuration,
   saved,
   onSavedChange,
-  liked,
-  onLikedChange,
   showSaveButton,
-  showLikeButton,
   saveDisabled,
   hasOpenAction,
 }: RecipeCardMediaProps) {
-  const { t } = useTranslation()
-  const [localSaved, setLocalSaved] = useState(saved)
-  const isSaved = onSavedChange ? saved : localSaved
-
   return (
     <Media
       className="recipe-card-media"
@@ -64,32 +51,11 @@ export function RecipeCardMedia({
         </PhotoPlaceholder>
       )}
       {showSaveButton && (
-        <SaveButton
-          aria-label={t(
-            isSaved ? 'recipeCard.removeSaved' : 'recipeCard.save',
-            { title },
-          )}
-          aria-pressed={isSaved}
-          disabled={saveDisabled}
-          onClick={() => {
-            if (onSavedChange) onSavedChange(!isSaved)
-            else setLocalSaved((current) => !current)
-          }}
-          size="small"
-        >
-          <Bookmark
-            size={18}
-            strokeWidth={1.7}
-            fill={isSaved ? 'currentColor' : 'none'}
-            aria-hidden="true"
-          />
-        </SaveButton>
-      )}
-      {showLikeButton && (
-        <RecipeLikeButton
+        <RecipeCardSaveButton
           title={title}
-          liked={liked}
-          onLikedChange={onLikedChange}
+          saved={saved}
+          onSavedChange={onSavedChange}
+          disabled={saveDisabled}
         />
       )}
       {videoDuration && (

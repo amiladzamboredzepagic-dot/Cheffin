@@ -1,30 +1,38 @@
 import { Star } from 'lucide-react'
+import { RecipeLikeButton } from './RecipeLikeButton'
 import {
   RecipeContext,
   RecipeDetails,
   RecipeInformation,
   RecipeMetadata,
+  RecipeMetadataGroup,
   RecipeRating,
   RecipeTag,
   RecipeTitle,
 } from './RecipeCard.styles'
 
 interface RecipeCardContentProps {
+  recipeId?: string
   title: string
   metadata: string
   context: string
   tag?: string
   rating?: number
   variant: 'default' | 'inspiration'
+  liked: boolean
+  showLikeButton: boolean
 }
 
 export function RecipeCardContent({
+  recipeId,
   title,
   metadata,
   context,
   tag,
   rating,
   variant,
+  liked,
+  showLikeButton,
 }: RecipeCardContentProps) {
   return (
     <RecipeInformation
@@ -43,11 +51,21 @@ export function RecipeCardContent({
       </RecipeTitle>
       {context && <RecipeContext>{context}</RecipeContext>}
       <RecipeDetails>
-        <RecipeMetadata>{metadata}</RecipeMetadata>
-        {rating !== undefined && (
-          <RecipeRating>
-            <Star size={12} fill="currentColor" aria-hidden="true" /> {rating}
-          </RecipeRating>
+        <RecipeMetadataGroup>
+          <RecipeMetadata>{metadata}</RecipeMetadata>
+          {rating !== undefined && (
+            <RecipeRating>
+              <Star size={12} fill="currentColor" aria-hidden="true" /> {rating}
+            </RecipeRating>
+          )}
+        </RecipeMetadataGroup>
+        {showLikeButton && recipeId && (
+          <RecipeLikeButton
+            recipeId={recipeId}
+            title={title}
+            liked={liked}
+            display="inline"
+          />
         )}
       </RecipeDetails>
     </RecipeInformation>

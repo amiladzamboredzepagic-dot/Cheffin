@@ -122,7 +122,10 @@
     "save": "Sačuvaj {{title}}",
     "removeSaved": "Ukloni {{title}} iz sačuvanih recepata",
     "like": "Sviđa mi se recept {{title}}",
-    "unlike": "Ukloni sviđanje recepta {{title}}"
+    "unlike": "Ukloni sviđanje recepta {{title}}",
+    "likeAction": "Sviđa mi se",
+    "likedAction": "Sviđa mi se",
+    "likeFailed": "Lajk nije moguće ažurirati. Pokušajte ponovo."
   },
   "discovery": {
     "eyebrow": "Malo inspiracije za svačiji ukus",

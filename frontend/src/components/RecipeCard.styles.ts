@@ -59,21 +59,37 @@ export const PhotoPlaceholder = styled(Box)(({ theme }) => ({
 
 export const SaveButton = styled(IconButton)(({ theme }) => ({
   position: 'absolute',
-  zIndex: 1,
+  zIndex: 3,
   top: theme.spacing(1.5),
   right: theme.spacing(1.5),
+  boxSizing: 'border-box',
   width: theme.spacing(4.25),
   height: theme.spacing(4.25),
   padding: 0,
-  color: theme.palette.primary.light,
-  backgroundColor: theme.palette.background.input,
+  color: theme.palette.primary.main,
+  borderRadius: '50%',
+  border: 'none',
+  backgroundColor: theme.palette.background.paper,
+  boxShadow: theme.shadows[2],
+  backdropFilter: 'blur(8px)',
+  transition: theme.transitions.create(
+    ['background-color', 'color', 'box-shadow', 'transform'],
+    { duration: theme.transitions.duration.short },
+  ),
   '&:hover': {
-    backgroundColor: theme.palette.background.input,
+    color: theme.palette.primary.main,
+    backgroundColor: theme.palette.background.paper,
+    boxShadow: theme.shadows[3],
+    transform: 'translateY(-1px)',
   },
-}))
-
-export const LikeButton = styled(SaveButton)(({ theme }) => ({
-  right: theme.spacing(7),
+  '&[aria-pressed="true"]': {
+    color: theme.palette.primary.main,
+    backgroundColor: theme.palette.background.paper,
+  },
+  '&:focus-visible': {
+    outline: `2px solid ${theme.palette.primary.light}`,
+    outlineOffset: 1,
+  },
 }))
 
 export const VideoBadge = styled(Flex)(({ theme }) => ({
@@ -119,6 +135,14 @@ export const RecipeDetails = styled(Box)(({ theme }) => ({
   borderTop: `1px solid ${theme.palette.divider}`,
 }))
 
+export const RecipeMetadataGroup = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'center',
+  gap: theme.spacing(1.5),
+  flex: 1,
+  minWidth: 0,
+}))
+
 export const RecipeRating = styled(Typography)(({ theme }) => ({
   flexShrink: 0,
   color: theme.palette.primary.light,
@@ -142,7 +166,11 @@ export const RecipeTitle = styled(Typography)(({ theme }) => ({
 }))
 
 export const RecipeMetadata = styled(Typography)(({ theme }) => ({
+  minWidth: 0,
+  overflow: 'hidden',
   color: theme.palette.text.detail,
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
   fontSize: theme.typography.pxToRem(11),
   lineHeight: theme.typography.pxToRem(13),
 }))

@@ -51,6 +51,7 @@ export function DiscoveryRecipeGrid({ recipes }: DiscoveryRecipeGridProps) {
           return (
             <RecipeCard
               key={key}
+              recipeId={recipe.id}
               title={title}
               imageUrl={recipe.imageUrl}
               imageAlt={title}
@@ -90,6 +91,7 @@ export function DiscoveryRecipeGrid({ recipes }: DiscoveryRecipeGridProps) {
               openLabel={t('discovery.viewRecipeTitle', { title })}
               openTarget="page"
               saved={published && savedRecipeIds.has(recipe.id)}
+              liked={published && recipe.isLiked}
               showSaveButton={published && !recipe.isMine}
               showLikeButton={published && !recipe.isMine}
               saveDisabled={saving || removing}

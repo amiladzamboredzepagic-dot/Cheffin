@@ -21,6 +21,7 @@ export interface RecipeDetailsQueryRecipe {
   photoBase64: string | null
   isPrivate: boolean
   isMine: boolean
+  isLiked: boolean
   nutrition: RecipeNutrition | null
   creator: {
     id: string
@@ -54,6 +55,7 @@ const RECIPE_DETAILS = gql`
       photoBase64
       isPrivate
       isMine
+      isLiked
       nutrition {
         caloriesKcal
         proteinG

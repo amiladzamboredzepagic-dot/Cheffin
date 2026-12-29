@@ -120,7 +120,10 @@
     "save": "{{title}} speichern",
     "removeSaved": "{{title}} aus gespeicherten Rezepten entfernen",
     "like": "{{title}} gefällt mir",
-    "unlike": "Gefällt mir für {{title}} zurücknehmen"
+    "unlike": "Gefällt mir für {{title}} zurücknehmen",
+    "likeAction": "Gefällt mir",
+    "likedAction": "Gefällt mir",
+    "likeFailed": "Gefällt mir konnte nicht aktualisiert werden. Bitte versuche es erneut."
   },
   "discovery": {
     "eyebrow": "Ein wenig Inspiration für jeden Appetit",

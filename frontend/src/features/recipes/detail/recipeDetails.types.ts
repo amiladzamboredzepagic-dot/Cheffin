@@ -27,6 +27,7 @@ export interface RecipeDetailsData {
   tags: string[]
   ingredients: RecipeDetailIngredient[]
   steps: RecipeDetailStep[]
+  isLiked: boolean
   initialSavedStatus?: boolean
   initialSavedCollectionName?: string | null
   nutrition?: RecipeNutrition | null

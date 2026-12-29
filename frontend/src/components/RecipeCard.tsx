@@ -3,6 +3,7 @@ import { RecipeCardMedia } from './RecipeCardMedia'
 import { CardOpenButton, CardRoot } from './RecipeCard.styles'
 
 export interface RecipeCardProps {
+  recipeId?: string
   title: string
   imageUrl: string
   imageAlt: string
@@ -20,7 +21,6 @@ export interface RecipeCardProps {
   saved?: boolean
   onSavedChange?: (saved: boolean) => void
   liked?: boolean
-  onLikedChange?: (liked: boolean) => void
   variant?: 'default' | 'inspiration'
   showSaveButton?: boolean
   showLikeButton?: boolean
@@ -31,6 +31,7 @@ export interface RecipeCardProps {
 }
 
 export function RecipeCard({
+  recipeId,
   title,
   imageUrl,
   imageAlt,
@@ -42,7 +43,6 @@ export function RecipeCard({
   saved = false,
   onSavedChange,
   liked = false,
-  onLikedChange,
   variant = 'default',
   showSaveButton = true,
   showLikeButton = false,
@@ -74,20 +74,20 @@ export function RecipeCard({
         videoDuration={videoDuration}
         saved={saved}
         onSavedChange={onSavedChange}
-        liked={liked}
-        onLikedChange={onLikedChange}
         showSaveButton={showSaveButton}
-        showLikeButton={showLikeButton}
         saveDisabled={saveDisabled}
         hasOpenAction={Boolean(onOpen)}
       />
       <RecipeCardContent
+        recipeId={recipeId}
         title={title}
         metadata={metadata}
         context={context}
         tag={tag}
         rating={rating}
         variant={variant}
+        liked={liked}
+        showLikeButton={showLikeButton}
       />
     </CardRoot>
   )

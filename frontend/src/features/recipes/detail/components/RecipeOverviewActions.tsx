@@ -38,7 +38,12 @@ export function RecipeOverviewActions({
   return (
     <Stack direction="row" spacing={1.25} sx={{ flexWrap: 'wrap' }}>
       {saveSource && !saveSource.isMine && (
-        <RecipeLikeButton title={recipe.title} display="action" />
+        <RecipeLikeButton
+          recipeId={recipe.id}
+          title={recipe.title}
+          liked={recipe.isLiked}
+          display="action"
+        />
       )}
       {saveSource && (
         <ActionButton
@@ -58,7 +63,18 @@ export function RecipeOverviewActions({
                 : t('recipeDetails.savedButtonWithoutCollection')
               : t('recipeDetails.saveButton')
           }
-          sx={{ maxWidth: '100%', px: 2.5, borderRadius: 5 }}
+          sx={{
+            maxWidth: '100%',
+            height: 42,
+            px: 2.25,
+            borderRadius: 999,
+            border: 'none',
+            backgroundColor: 'background.paper',
+            color: isSaved ? 'primary.main' : 'text.primary',
+            '&:hover': {
+              backgroundColor: 'background.paper',
+            },
+          }}
         />
       )}
       {recipe.source === RECIPE_DETAILS_SOURCE.MINE && (
