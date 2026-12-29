@@ -37,6 +37,7 @@ export interface PublishedDiscoveryRecipe extends DiscoveryRecipe {
   isMine: boolean
   isFromFollowedUser?: boolean
   isLiked: boolean
+  likesCount: number
   title: string
   description: string
   ingredients: string[]

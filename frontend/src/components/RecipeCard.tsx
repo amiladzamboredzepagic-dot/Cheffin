@@ -21,6 +21,7 @@ export interface RecipeCardProps {
   saved?: boolean
   onSavedChange?: (saved: boolean) => void
   liked?: boolean
+  likesCount?: number
   variant?: 'default' | 'inspiration'
   showSaveButton?: boolean
   showLikeButton?: boolean
@@ -43,6 +44,7 @@ export function RecipeCard({
   saved = false,
   onSavedChange,
   liked = false,
+  likesCount = 0,
   variant = 'default',
   showSaveButton = true,
   showLikeButton = false,
@@ -87,6 +89,7 @@ export function RecipeCard({
         rating={rating}
         variant={variant}
         liked={liked}
+        likesCount={likesCount}
         showLikeButton={showLikeButton}
       />
     </CardRoot>

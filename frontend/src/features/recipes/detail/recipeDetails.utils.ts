@@ -45,6 +45,7 @@ export function toPublishedDetails(
     id: queryRecipe.id,
     isMine: queryRecipe.isMine,
     isLiked: queryRecipe.isLiked,
+    likesCount: queryRecipe.likesCount,
     title: queryRecipe.title,
     description: queryRecipe.description,
     ingredients: queryRecipe.ingredients,
@@ -85,6 +86,7 @@ export function toPublishedDetails(
     })),
     steps: recipe.steps.map((description) => ({ description })),
     isLiked: recipe.isLiked,
+    likesCount: recipe.likesCount,
     creatorLabel:
       [queryRecipe.creator?.firstName, queryRecipe.creator?.lastName]
         .filter(Boolean)
@@ -155,6 +157,7 @@ export function toOwnedDetails(
     })),
     steps: recipe.steps.map((description) => ({ description })),
     isLiked: recipe.isLiked,
+    likesCount: recipe.likesCount,
     creatorLabel: translate('recipeDetails.yourKitchen'),
     creator:
       recipe.creator || localProfileImage

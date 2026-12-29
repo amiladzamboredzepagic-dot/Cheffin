@@ -22,6 +22,7 @@ export interface RecipeDetailsQueryRecipe {
   isPrivate: boolean
   isMine: boolean
   isLiked: boolean
+  likesCount: number
   nutrition: RecipeNutrition | null
   creator: {
     id: string
@@ -56,6 +57,7 @@ const RECIPE_DETAILS = gql`
       isPrivate
       isMine
       isLiked
+      likesCount
       nutrition {
         caloriesKcal
         proteinG

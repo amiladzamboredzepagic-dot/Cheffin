@@ -5,7 +5,7 @@ interface RecipeLikeControlProps {
   display: 'inline' | 'action'
   isLiked: boolean
   label: string
-  actionText: string
+  likesCount: number
   loading: boolean
   onClick: () => void
 }
@@ -14,7 +14,7 @@ export function RecipeLikeControl({
   display,
   isLiked,
   label,
-  actionText,
+  likesCount,
   loading,
   onClick,
 }: RecipeLikeControlProps) {
@@ -35,7 +35,7 @@ export function RecipeLikeControl({
         onClick={onClick}
         disabled={loading}
         aria-pressed={isLiked}
-        text={label}
+        text={likesCount > 0 ? likesCount : undefined}
         sx={{
           maxWidth: '100%',
           height: 42,
@@ -60,7 +60,7 @@ export function RecipeLikeControl({
       disabled={loading}
       aria-pressed={isLiked}
       aria-label={label}
-      text={actionText}
+      text={likesCount > 0 ? likesCount : undefined}
       sx={{
         position: 'relative',
         zIndex: 2,

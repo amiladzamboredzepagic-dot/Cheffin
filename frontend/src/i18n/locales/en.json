@@ -121,8 +121,6 @@
     "removeSaved": "Remove {{title}} from saved recipes",
     "like": "Like {{title}}",
     "unlike": "Unlike {{title}}",
-    "likeAction": "Like",
-    "likedAction": "Liked",
     "likeFailed": "Could not update the like. Please try again."
   },
   "discovery": {

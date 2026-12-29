@@ -9,6 +9,7 @@ interface RecipeLikeButtonProps {
   recipeId: string
   title: string
   liked?: boolean
+  likesCount?: number
   display?: 'inline' | 'action'
 }
 
@@ -16,10 +17,12 @@ export function RecipeLikeButton({
   recipeId,
   title,
   liked = false,
+  likesCount = 0,
   display = 'inline',
 }: RecipeLikeButtonProps) {
   const { t } = useTranslation()
   const [localLiked, setLocalLiked] = useState(liked)
+  const [localLikesCount, setLocalLikesCount] = useState(likesCount)
   const [errorOpen, setErrorOpen] = useState(false)
   const { isAuthenticated, requireAuthentication } = useAuth()
   const { setRecipeLike, loading } = useSetRecipeLikeMutation()
@@ -35,7 +38,11 @@ export function RecipeLikeButton({
 
     setErrorOpen(false)
     try {
-      setLocalLiked(await setRecipeLike(recipeId, !isLiked))
+      const nextLiked = await setRecipeLike(recipeId, !isLiked)
+      setLocalLiked(nextLiked)
+      setLocalLikesCount((current) =>
+        Math.max(0, current + (nextLiked ? 1 : -1)),
+      )
     } catch (error) {
       console.error('Failed to update recipe like:', error)
       setErrorOpen(true)
@@ -48,9 +55,7 @@ export function RecipeLikeButton({
         display={display}
         isLiked={isLiked}
         label={label}
-        actionText={t(
-          isLiked ? 'recipeCard.likedAction' : 'recipeCard.likeAction',
-        )}
+        likesCount={localLikesCount}
         loading={loading}
         onClick={() => void handleClick()}
       />

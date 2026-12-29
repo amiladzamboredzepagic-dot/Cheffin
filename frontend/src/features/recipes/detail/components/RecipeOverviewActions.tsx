@@ -42,6 +42,7 @@ export function RecipeOverviewActions({
           recipeId={recipe.id}
           title={recipe.title}
           liked={recipe.isLiked}
+          likesCount={recipe.likesCount}
           display="action"
         />
       )}

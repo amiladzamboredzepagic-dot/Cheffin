@@ -20,6 +20,7 @@ interface RecipeCardContentProps {
   rating?: number
   variant: 'default' | 'inspiration'
   liked: boolean
+  likesCount: number
   showLikeButton: boolean
 }
 
@@ -32,6 +33,7 @@ export function RecipeCardContent({
   rating,
   variant,
   liked,
+  likesCount,
   showLikeButton,
 }: RecipeCardContentProps) {
   return (
@@ -64,6 +66,7 @@ export function RecipeCardContent({
             recipeId={recipeId}
             title={title}
             liked={liked}
+            likesCount={likesCount}
             display="inline"
           />
         )}

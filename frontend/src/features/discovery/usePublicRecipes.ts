@@ -30,6 +30,7 @@ interface PublicRecipe {
   isMine?: boolean
   isFollowed: boolean
   isLiked: boolean
+  likesCount: number
 }
 
 const PUBLIC_RECIPES = gql`
@@ -52,6 +53,7 @@ const PUBLIC_RECIPES = gql`
       isMine @include(if: $includeOwnership)
       isFollowed
       isLiked
+      likesCount
     }
   }
 ` as TypedDocumentNode<
@@ -74,6 +76,7 @@ export function usePublicRecipes(skip = false) {
       isMine: recipe.isMine === true,
       isFromFollowedUser: recipe.isFollowed,
       isLiked: recipe.isLiked,
+      likesCount: recipe.likesCount,
       title: recipe.title,
       description: recipe.description,
       ingredients: recipe.ingredients,
