@@ -196,6 +196,7 @@ class PublicRecipe:
     photo_base64: str | None
     is_mine: bool
     is_followed: bool
+    is_liked: bool
     nutrition: RecipeNutrition | None
 
 
@@ -245,6 +246,7 @@ def to_public_recipe(
     document: dict[str, Any],
     owner_id: str | None,
     followed_owner_ids: set[str] | None = None,
+    liked_recipe_ids: set[str] | None = None,
 ) -> PublicRecipe:
     photo = document.get("photo")
     return PublicRecipe(
@@ -268,8 +270,25 @@ def to_public_recipe(
             and followed_owner_ids is not None
             and document.get("owner_id") in followed_owner_ids
         ),
+        is_liked=liked_recipe_ids is not None
+        and str(document["_id"]) in liked_recipe_ids,
         nutrition=to_recipe_nutrition(document.get("nutrition")),
     )
+
+
+async def get_liked_recipe_ids(
+    database: Any,
+    owner_id: str | None,
+    documents: list[dict[str, Any]],
+) -> set[str]:
+    if owner_id is None or not documents:
+        return set()
+
+    recipe_ids = [str(document["_id"]) for document in documents]
+    cursor = database["recipe_likes"].find(
+        {"owner_id": owner_id, "recipe_id": {"$in": recipe_ids}}
+    )
+    return {relation["recipe_id"] async for relation in cursor}
 
 
 @strawberry.type
@@ -291,6 +310,7 @@ class RecipeDetails:
     photo_base64: str | None
     is_private: bool
     is_mine: bool
+    is_liked: bool
     creator: RecipeCreator | None
     nutrition: RecipeNutrition | None
 
@@ -459,8 +479,14 @@ class Query:
         recipes.sort(
             key=lambda document: document.get("owner_id") not in followed_owner_ids
         )
+        liked_recipe_ids = await get_liked_recipe_ids(database, owner_id, recipes)
         return [
-            to_public_recipe(document, owner_id, followed_owner_ids)
+            to_public_recipe(
+                document,
+                owner_id,
+                followed_owner_ids,
+                liked_recipe_ids,
+            )
             for document in recipes
         ]
 
@@ -493,6 +519,10 @@ class Query:
         cursor = database["recipes"].find(
             {"owner_id": canonical_id, "is_private": False}
         ).sort("created_at", -1)
+        recipe_documents = [document async for document in cursor]
+        liked_recipe_ids = await get_liked_recipe_ids(
+            database, viewer_id, recipe_documents
+        )
         return UserProfile(
             id=canonical_id,
             first_name=user.get("first_name"),
@@ -506,8 +536,9 @@ class Query:
                     document,
                     viewer_id,
                     {canonical_id} if is_following else set(),
+                    liked_recipe_ids,
                 )
-                async for document in cursor
+                for document in recipe_documents
             ],
         )
 
@@ -536,6 +567,15 @@ class Query:
             return None
 
         creator_id = document.get("owner_id")
+        is_liked = (
+            owner_id is not None
+            and owner_id != creator_id
+            and not document.get("is_private", True)
+            and await database["recipe_likes"].find_one(
+                {"owner_id": owner_id, "recipe_id": str(document["_id"])}
+            )
+            is not None
+        )
         creator_document = (
             await database["users"].find_one(
                 {"_id": ObjectId(creator_id)},
@@ -578,6 +618,7 @@ class Query:
             ),
             is_private=document.get("is_private", True),
             is_mine=owner_id is not None and document.get("owner_id") == owner_id,
+            is_liked=is_liked,
             creator=(
                 RecipeCreator(
                     id=str(creator_document["_id"]),

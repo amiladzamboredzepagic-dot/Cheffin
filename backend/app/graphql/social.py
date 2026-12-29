@@ -20,6 +20,49 @@ def canonical_user_id(user_id: str) -> str:
 @strawberry.type
 class SocialMutation:
     @strawberry.mutation
+    async def set_recipe_like(
+        self, info: strawberry.Info, recipe_id: str, liked: bool
+    ) -> bool:
+        owner_id = require_owner_id(info)
+        if not ObjectId.is_valid(recipe_id):
+            raise GraphQLError("400: Invalid recipe id")
+        canonical_recipe_id = str(ObjectId(recipe_id))
+        database = get_database()
+        likes = database["recipe_likes"]
+
+        if not liked:
+            await likes.delete_one(
+                {"owner_id": owner_id, "recipe_id": canonical_recipe_id}
+            )
+            return False
+
+        recipe = await database["recipes"].find_one(
+            {"_id": ObjectId(canonical_recipe_id), "is_private": False},
+            {"owner_id": 1},
+        )
+        if recipe is None:
+            raise GraphQLError("404: Recipe not found")
+        if recipe.get("owner_id") == owner_id:
+            raise GraphQLError("400: Cannot like your own recipe")
+
+        relation = {"owner_id": owner_id, "recipe_id": canonical_recipe_id}
+        try:
+            await likes.update_one(
+                relation,
+                {
+                    "$setOnInsert": {
+                        **relation,
+                        "created_at": datetime.now(timezone.utc),
+                    }
+                },
+                upsert=True,
+            )
+        except DuplicateKeyError:
+            if await likes.find_one(relation) is None:
+                raise
+        return True
+
+    @strawberry.mutation
     async def follow_user(self, info: strawberry.Info, user_id: str) -> bool:
         follower_id = require_owner_id(info)
         followed_id = canonical_user_id(user_id)

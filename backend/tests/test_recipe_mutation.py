@@ -106,12 +106,21 @@ class FakeUserMetadataCollection:
     def __init__(self) -> None:
         self.documents: list[dict] = []
 
+    @staticmethod
+    def matches(document: dict, query: dict) -> bool:
+        return all(
+            document.get(key) in value["$in"]
+            if isinstance(value, dict) and "$in" in value
+            else document.get(key) == value
+            for key, value in query.items()
+        )
+
     def find(self, query: dict) -> FakeRecipeCursor:
         return FakeRecipeCursor(
             [
                 document
                 for document in self.documents
-                if all(document.get(key) == value for key, value in query.items())
+                if self.matches(document, query)
             ]
         )
 
@@ -120,9 +129,7 @@ class FakeUserMetadataCollection:
             (
                 document
                 for document in self.documents
-                if all(
-                    document.get(key) == value for key, value in query.items()
-                )
+                if self.matches(document, query)
             ),
             None,
         )
@@ -157,6 +164,7 @@ class FakeDatabase:
         self.cuisines = FakeUserMetadataCollection()
         self.users = FakeRecipeCollection()
         self.user_follows = FakeUserMetadataCollection()
+        self.recipe_likes = FakeUserMetadataCollection()
         self.meal_plan_entries = FakeRecipeCollection()
 
     def __getitem__(self, collection_name: str):
@@ -172,6 +180,8 @@ class FakeDatabase:
             return self.users
         if collection_name == "user_follows":
             return self.user_follows
+        if collection_name == "recipe_likes":
+            return self.recipe_likes
         if collection_name == "meal_plan_entries":
             return self.meal_plan_entries
         raise AssertionError(f"Unexpected collection: {collection_name}")
