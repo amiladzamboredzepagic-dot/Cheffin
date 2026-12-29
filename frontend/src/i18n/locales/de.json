@@ -118,7 +118,9 @@
   },
   "recipeCard": {
     "save": "{{title}} speichern",
-    "removeSaved": "{{title}} aus gespeicherten Rezepten entfernen"
+    "removeSaved": "{{title}} aus gespeicherten Rezepten entfernen",
+    "like": "{{title}} gefällt mir",
+    "unlike": "Gefällt mir für {{title}} zurücknehmen"
   },
   "discovery": {
     "eyebrow": "Ein wenig Inspiration für jeden Appetit",

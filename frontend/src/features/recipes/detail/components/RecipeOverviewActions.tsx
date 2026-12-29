@@ -3,6 +3,7 @@ import { Bookmark } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ActionButton } from '../../../../components/ui/actions/ActionButton'
+import { RecipeLikeButton } from '../../../../components/RecipeLikeButton'
 import { getRecipeEditPath } from '../../edit/RecipeEditRoutes'
 import { RECIPE_DETAILS_SOURCE } from '../recipeDetails.constants'
 import type { RecipeDetailsData } from '../recipeDetails.types'
@@ -36,6 +37,9 @@ export function RecipeOverviewActions({
 
   return (
     <Stack direction="row" spacing={1.25} sx={{ flexWrap: 'wrap' }}>
+      {saveSource && !saveSource.isMine && (
+        <RecipeLikeButton title={recipe.title} display="action" />
+      )}
       {saveSource && (
         <ActionButton
           kind="secondary"

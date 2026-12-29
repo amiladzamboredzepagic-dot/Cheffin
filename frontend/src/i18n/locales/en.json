@@ -118,7 +118,9 @@
   },
   "recipeCard": {
     "save": "Save {{title}}",
-    "removeSaved": "Remove {{title}} from saved recipes"
+    "removeSaved": "Remove {{title}} from saved recipes",
+    "like": "Like {{title}}",
+    "unlike": "Unlike {{title}}"
   },
   "discovery": {
     "eyebrow": "A little inspiration for every appetite",

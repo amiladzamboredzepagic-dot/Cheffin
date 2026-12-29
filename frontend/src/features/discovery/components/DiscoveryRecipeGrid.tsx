@@ -91,6 +91,7 @@ export function DiscoveryRecipeGrid({ recipes }: DiscoveryRecipeGridProps) {
               openTarget="page"
               saved={published && savedRecipeIds.has(recipe.id)}
               showSaveButton={published && !recipe.isMine}
+              showLikeButton={published && !recipe.isMine}
               saveDisabled={saving || removing}
               onSavedChange={
                 published && !recipe.isMine

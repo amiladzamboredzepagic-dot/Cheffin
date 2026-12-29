@@ -72,6 +72,10 @@ export const SaveButton = styled(IconButton)(({ theme }) => ({
   },
 }))
 
+export const LikeButton = styled(SaveButton)(({ theme }) => ({
+  right: theme.spacing(7),
+}))
+
 export const VideoBadge = styled(Flex)(({ theme }) => ({
   position: 'absolute',
   zIndex: 2,

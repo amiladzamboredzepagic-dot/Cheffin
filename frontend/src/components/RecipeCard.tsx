@@ -1,24 +1,7 @@
-import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { Bookmark, ImageOff, Play, Star } from 'lucide-react'
-import {
-  CardRoot,
-  CardOpenButton,
-  Media,
-  Photograph,
-  PhotoPlaceholder,
-  RecipeContext,
-  RecipeInformation,
-  RecipeMetadata,
-  RecipeDetails,
-  RecipeRating,
-  RecipeTag,
-  RecipeTitle,
-  SaveButton,
-  VideoBadge,
-} from './RecipeCard.styles'
+import { RecipeCardContent } from './RecipeCardContent'
+import { RecipeCardMedia } from './RecipeCardMedia'
+import { CardOpenButton, CardRoot } from './RecipeCard.styles'
 
-//Mock up props
 export interface RecipeCardProps {
   title: string
   imageUrl: string
@@ -36,8 +19,11 @@ export interface RecipeCardProps {
   videoDuration?: string
   saved?: boolean
   onSavedChange?: (saved: boolean) => void
+  liked?: boolean
+  onLikedChange?: (liked: boolean) => void
   variant?: 'default' | 'inspiration'
   showSaveButton?: boolean
+  showLikeButton?: boolean
   saveDisabled?: boolean
   onOpen?: () => void
   openLabel?: string
@@ -55,18 +41,16 @@ export function RecipeCard({
   videoDuration,
   saved = false,
   onSavedChange,
+  liked = false,
+  onLikedChange,
   variant = 'default',
   showSaveButton = true,
+  showLikeButton = false,
   saveDisabled = false,
   onOpen,
   openLabel,
   openTarget = 'dialog',
 }: RecipeCardProps) {
-  const { t } = useTranslation()
-  const [localSaved, setLocalSaved] = useState(saved)
-
-  const isSaved = onSavedChange ? saved : localSaved
-
   return (
     <CardRoot
       as="article"
@@ -83,78 +67,28 @@ export function RecipeCard({
           onClick={onOpen}
         />
       )}
-      <Media
-        className="recipe-card-media"
-        sx={
-          onOpen
-            ? {
-                zIndex: 2,
-                pointerEvents: 'none',
-                '& button': { pointerEvents: 'auto' },
-              }
-            : undefined
-        }
-      >
-        {imageUrl ? (
-          <Photograph src={imageUrl} alt={imageAlt} loading="lazy" />
-        ) : (
-          <PhotoPlaceholder>
-            <ImageOff size={36} strokeWidth={1.7} aria-hidden="true" />
-          </PhotoPlaceholder>
-        )}
-        {showSaveButton && (
-          <SaveButton
-            aria-label={t(
-              isSaved ? 'recipeCard.removeSaved' : 'recipeCard.save',
-              { title },
-            )}
-            aria-pressed={isSaved}
-            disabled={saveDisabled}
-            onClick={() => {
-              if (onSavedChange) onSavedChange(!isSaved)
-              else setLocalSaved((current) => !current)
-            }}
-            size="small"
-          >
-            <Bookmark
-              size={18}
-              strokeWidth={1.7}
-              fill={isSaved ? 'currentColor' : 'none'}
-              aria-hidden="true"
-            />
-          </SaveButton>
-        )}
-        {videoDuration && (
-          <VideoBadge gap={0.75} align="center">
-            <Play size={12} fill="currentColor" aria-hidden="true" />
-            <span>{videoDuration}</span>
-          </VideoBadge>
-        )}
-      </Media>
-      <RecipeInformation
-        direction="column"
-        align="flex-start"
-        gap={0}
-        className="recipe-information"
-      >
-        {tag && <RecipeTag>{tag}</RecipeTag>}
-        <RecipeTitle
-          as={variant === 'inspiration' ? 'h3' : 'h2'}
-          title={title}
-          className="recipe-card-title"
-        >
-          {title}
-        </RecipeTitle>
-        {context && <RecipeContext>{context}</RecipeContext>}
-        <RecipeDetails>
-          <RecipeMetadata>{metadata}</RecipeMetadata>
-          {rating !== undefined && (
-            <RecipeRating>
-              <Star size={12} fill="currentColor" aria-hidden="true" /> {rating}
-            </RecipeRating>
-          )}
-        </RecipeDetails>
-      </RecipeInformation>
+      <RecipeCardMedia
+        title={title}
+        imageUrl={imageUrl}
+        imageAlt={imageAlt}
+        videoDuration={videoDuration}
+        saved={saved}
+        onSavedChange={onSavedChange}
+        liked={liked}
+        onLikedChange={onLikedChange}
+        showSaveButton={showSaveButton}
+        showLikeButton={showLikeButton}
+        saveDisabled={saveDisabled}
+        hasOpenAction={Boolean(onOpen)}
+      />
+      <RecipeCardContent
+        title={title}
+        metadata={metadata}
+        context={context}
+        tag={tag}
+        rating={rating}
+        variant={variant}
+      />
     </CardRoot>
   )
 }
