@@ -1,11 +1,16 @@
+import logging
 import asyncio
 import base64
 import binascii
+import hashlib
+import secrets
+from datetime import datetime, timedelta, timezone
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 from bson import ObjectId
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
+from fastapi.responses import RedirectResponse
 from google.auth.exceptions import GoogleAuthError
 from google.auth.transport.requests import Request as GoogleRequest
 from google.oauth2.id_token import verify_oauth2_token
@@ -16,6 +21,12 @@ from pymongo.collation import Collation
 from requests.exceptions import RequestException
 
 from app.core.config import settings
+from app.email_service import (
+    EmailDeliveryError,
+    EmailServiceNotConfigured,
+    is_mailgun_configured,
+    send_verification_email,
+)
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -29,6 +40,7 @@ from app.db.database import get_database
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 EMAIL_COLLATION = Collation(locale="en", strength=2)
+logger = logging.getLogger(__name__)
 
 
 def is_google_profile_image_url(value: str) -> bool:
@@ -105,6 +117,19 @@ class RegistrationCredentials(BaseModel):
         ):
             raise ValueError("Password must contain a special symbol")
         return value
+
+
+class VerificationEmailRequest(BaseModel):
+    email: str = Field(
+        min_length=3,
+        max_length=320,
+        pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+    )
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
 
 
 class ProfileNameUpdate(BaseModel):
@@ -189,6 +214,38 @@ def create_auth_response(
         "role": role,
         "profile_image": user.get("profile_image"),
     }
+
+
+def create_email_verification_token() -> tuple[str, str]:
+    token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    return token, token_hash
+
+
+async def deliver_verification_email(
+    email: str,
+    first_name: str,
+    token: str,
+) -> None:
+    try:
+        await send_verification_email(email, first_name, token)
+    except EmailServiceNotConfigured as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Email verification is not configured",
+        ) from error
+    except EmailDeliveryError as error:
+        logger.error(
+            "Mailgun verification send failed with status %s",
+            error.status_code or "request error",
+        )
+        detail = "Could not send verification email"
+        if error.status_code is not None:
+            detail += f" (Mailgun status {error.status_code})"
+        raise HTTPException(
+            status_code=502,
+            detail=detail,
+        ) from error
 
 
 async def verify_google_credential(credential: str) -> dict[str, Any]:
@@ -403,6 +460,8 @@ async def login(
     )
     if not user or not verify_password(credentials.password, user["password"]):
         raise HTTPException(status_code=401, detail="Invalid credentials")
+    if user.get("email_verified") is False:
+        raise HTTPException(status_code=403, detail="Email address is not verified")
 
     return create_auth_response(user, request, response)
 
@@ -422,17 +481,26 @@ async def google_sign_in(
 @router.post("/register", status_code=201)
 async def register(
     credentials: RegistrationCredentials,
-    request: Request,
-    response: Response,
     db: AsyncIOMotorDatabase = Depends(get_database),
 ):
+    if not is_mailgun_configured():
+        raise HTTPException(
+            status_code=503,
+            detail="Email verification is not configured",
+        )
+
     email = credentials.email
+    token, token_hash = create_email_verification_token()
     user = {
         "first_name": credentials.first_name,
         "last_name": credentials.last_name,
         "email": email,
         "password": hash_password(credentials.password),
         "role": ROLE_CHEF,
+        "email_verified": False,
+        "email_verification_token_hash": token_hash,
+        "email_verification_expires_at": datetime.now(timezone.utc)
+        + timedelta(hours=24),
     }
 
     try:
@@ -443,8 +511,97 @@ async def register(
             detail="An account with this email already exists",
         ) from error
 
-    user["_id"] = result.inserted_id
-    return create_auth_response(user, request, response)
+    await deliver_verification_email(email, credentials.first_name, token)
+    return {"message": "verification_email_sent"}
+
+
+@router.post("/verification/resend", status_code=202)
+async def resend_verification_email(
+    request: VerificationEmailRequest,
+    db: AsyncIOMotorDatabase = Depends(get_database),
+):
+    if not is_mailgun_configured():
+        raise HTTPException(
+            status_code=503,
+            detail="Email verification is not configured",
+        )
+
+    users = db["users"]
+    user = await users.find_one(
+        {"email": request.email},
+        collation=EMAIL_COLLATION,
+    )
+    if user is not None and user.get("email_verified") is False:
+        token, token_hash = create_email_verification_token()
+        update_result = await users.update_one(
+            {"_id": user["_id"], "email_verified": False},
+            {
+                "$set": {
+                    "email_verification_token_hash": token_hash,
+                    "email_verification_expires_at": datetime.now(timezone.utc)
+                    + timedelta(hours=24),
+                }
+            },
+        )
+        if update_result.matched_count:
+            await deliver_verification_email(
+                request.email,
+                user.get("first_name", ""),
+                token,
+            )
+
+    return {"message": "If the account needs verification, an email was sent."}
+
+
+@router.get("/verify-email")
+async def verify_email(
+    token: str = Query(min_length=1, max_length=256),
+    db: AsyncIOMotorDatabase = Depends(get_database),
+):
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    user = await db["users"].find_one(
+        {"email_verification_token_hash": token_hash}
+    )
+    result = "invalid"
+    if user is not None:
+        expires_at = user.get("email_verification_expires_at")
+        if isinstance(expires_at, datetime):
+            if expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=timezone.utc)
+            if expires_at > datetime.now(timezone.utc):
+                update = await db["users"].update_one(
+                    {
+                        "_id": user["_id"],
+                        "email_verified": False,
+                        "email_verification_token_hash": token_hash,
+                        "email_verification_expires_at": {
+                            "$gt": datetime.now(timezone.utc)
+                        },
+                    },
+                    {
+                        "$set": {"email_verified": True},
+                        "$unset": {
+                            "email_verification_token_hash": "",
+                            "email_verification_expires_at": "",
+                        },
+                    },
+                )
+                if update.matched_count:
+                    result = "success"
+            else:
+                result = "expired"
+
+    redirect_params = {"status": result}
+    if result == "success":
+        email = user.get("email")
+        if isinstance(email, str):
+            redirect_params["email"] = email
+
+    return RedirectResponse(
+        f"{settings.frontend_base_url.rstrip('/')}/verify-email?"
+        f"{urlencode(redirect_params)}",
+        status_code=303,
+    )
 
 
 @router.post("/refresh")

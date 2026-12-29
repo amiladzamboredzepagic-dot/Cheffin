@@ -3,6 +3,7 @@ uvicorn[standard]
 strawberry-graphql[fastapi]
 motor
 certifi
+httpx
 google-auth
 pydantic-settings
 python-dotenv

@@ -9,6 +9,12 @@ class Settings(BaseSettings):
     mongo_uri: str = Field(default="mongodb://localhost:27017")
     database_name: str = Field(default="cheffin")
     jwt_secret: str | None = None
+    mailgun_api_key: str | None = None
+    mailgun_domain: str | None = None
+    mailgun_from_email: str | None = None
+    mailgun_api_base_url: str = "https://api.mailgun.net"
+    backend_base_url: str = "http://localhost:8000"
+    frontend_base_url: str = "http://localhost:5173"
     google_client_id: str | None = None
     openai_api_key: str | None = None
     usda_fdc_api_key: str | None = None
