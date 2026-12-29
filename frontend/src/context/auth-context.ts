@@ -27,7 +27,8 @@ export interface AuthContextValue {
     password: string,
     firstName: string,
     lastName: string,
-  ) => Promise<AuthResponse>
+  ) => Promise<void>
+  resendVerificationEmail: (email: string) => Promise<void>
   updateProfileNames: (
     firstName: string,
     lastName: string,
@@ -40,8 +41,9 @@ export interface AuthContextValue {
   loading: boolean
   authModalOpen: boolean
   authMode: AuthMode
+  loginEmail: string
   setAuthMode: (mode: AuthMode) => void
-  openLogin: () => void
+  openLogin: (email?: string) => void
   openSignup: () => void
   closeAuthModal: () => void
   requireAuthentication: () => void

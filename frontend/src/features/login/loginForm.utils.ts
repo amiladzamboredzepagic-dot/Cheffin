@@ -22,6 +22,7 @@ interface LoginFormSubmissionOptions {
     lastName: string,
   ) => Promise<unknown>
   onSubmit?: (values: { email: string; password: string }) => void
+  onRegistrationEmailSent?: () => void
   setError: (error: string | null) => void
   setSuccess: (success: string | null) => void
 }
@@ -36,6 +37,7 @@ export async function submitLoginForm({
   login,
   register,
   onSubmit,
+  onRegistrationEmailSent,
   setError,
   setSuccess,
 }: LoginFormSubmissionOptions): Promise<void> {
@@ -77,11 +79,12 @@ export async function submitLoginForm({
   try {
     if (authMode === AUTH_MODE.SIGNUP) {
       await register(email, password, firstName.trim(), lastName.trim())
-      setSuccess('auth.signupSuccess')
+      setSuccess('auth.verificationEmailSent')
+      onRegistrationEmailSent?.()
     } else {
       await login(email, password)
+      onSubmit?.({ email, password })
     }
-    onSubmit?.({ email, password })
   } catch (authError) {
     setSuccess(null)
     console.error(
@@ -92,8 +95,13 @@ export async function submitLoginForm({
       authMode === AUTH_MODE.SIGNUP
         ? authError instanceof AuthRequestError && authError.status === 409
           ? 'auth.emailExists'
-          : 'auth.signupFailed'
-        : 'auth.loginFailed',
+          : authError instanceof AuthRequestError &&
+              (authError.status === 502 || authError.status === 503)
+            ? 'auth.verificationEmailFailed'
+            : 'auth.signupFailed'
+        : authError instanceof AuthRequestError && authError.status === 403
+          ? 'auth.emailNotVerified'
+          : 'auth.loginFailed',
     )
   }
 }

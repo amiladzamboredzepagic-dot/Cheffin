@@ -1,12 +1,6 @@
-import React, { useCallback, useState } from 'react'
-import { Divider, IconButton } from '@mui/material'
-import {
-  CircleUserRound,
-  Eye,
-  EyeOff,
-  LockKeyhole,
-  Mail,
-} from 'lucide-react'
+import React, { useCallback, useEffect, useState } from 'react'
+import { Button, Divider, IconButton } from '@mui/material'
+import { CircleUserRound, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react'
 import { Flex } from '../../components/ui/layout/Flex'
 import { FormTextField } from '../../components/ui/forms/FormTextField'
 import { SegmentedToggle } from '../../components/ui/forms/SegmentedToggle'
@@ -18,19 +12,24 @@ import { GoogleSignInButton } from './GoogleSignInButton'
 
 interface LoginFormProps {
   authMode: AuthMode
+  initialEmail?: string
   onAuthModeChange: (mode: AuthMode) => void
   onSubmit?: (values: { email: string; password: string }) => void
   onGoogleSuccess?: () => void
+  onRegistrationEmailSent?: () => void
 }
 
 export function LoginForm({
   authMode,
+  initialEmail = '',
   onAuthModeChange,
   onSubmit,
   onGoogleSuccess,
+  onRegistrationEmailSent,
 }: LoginFormProps) {
   const { t } = useTranslation()
-  const { login, loginWithGoogle, register } = useAuth()
+  const { login, loginWithGoogle, register, resendVerificationEmail } =
+    useAuth()
 
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -39,10 +38,20 @@ export function LoginForm({
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
+  const [resendingVerification, setResendingVerification] = useState(false)
+  useEffect(() => {
+    setEmail(initialEmail)
+  }, [initialEmail])
+
   const authModes = [
     { value: AUTH_MODE.LOGIN, label: t('auth.login') },
     { value: AUTH_MODE.SIGNUP, label: t('auth.createAccount') },
   ] as const
+  const canResendVerification =
+    success === 'auth.verificationEmailSent' ||
+    error === 'auth.emailNotVerified' ||
+    error === 'auth.verificationEmailFailed' ||
+    error === 'auth.verificationResendFailed'
 
   const handleGoogleCredential = useCallback(
     async (credential: string) => {
@@ -75,9 +84,31 @@ export function LoginForm({
       login,
       register,
       onSubmit,
+      onRegistrationEmailSent,
       setError,
       setSuccess,
     })
+  }
+
+  const handleResendVerification = async () => {
+    if (!email.trim()) {
+      setError('auth.missingEmail')
+      setSuccess(null)
+      return
+    }
+
+    setError(null)
+    setSuccess(null)
+    setResendingVerification(true)
+    try {
+      await resendVerificationEmail(email)
+      setSuccess('auth.verificationEmailSent')
+    } catch (resendError) {
+      console.error('Verification email resend failed:', resendError)
+      setError('auth.verificationResendFailed')
+    } finally {
+      setResendingVerification(false)
+    }
   }
 
   return (
@@ -153,6 +184,7 @@ export function LoginForm({
           value={email}
           onChange={(e) => {
             setEmail(e.target.value)
+            setError(null)
             setSuccess(null)
           }}
           startAdornment={<Mail aria-hidden="true" />}
@@ -173,6 +205,7 @@ export function LoginForm({
           value={password}
           onChange={(e) => {
             setPassword(e.target.value)
+            setError(null)
             setSuccess(null)
           }}
           startAdornment={<LockKeyhole aria-hidden="true" />}
@@ -194,6 +227,21 @@ export function LoginForm({
           }
         />
       </Flex>
+      {canResendVerification && (
+        <Button
+          type="button"
+          size="small"
+          disabled={resendingVerification || !email.trim()}
+          onClick={() => void handleResendVerification()}
+          sx={{ alignSelf: 'flex-start', textTransform: 'none' }}
+        >
+          {t(
+            resendingVerification
+              ? 'auth.resendingVerification'
+              : 'auth.resendVerification',
+          )}
+        </Button>
+      )}
       <Divider
         sx={(theme) => ({
           ...theme.typography.caption,

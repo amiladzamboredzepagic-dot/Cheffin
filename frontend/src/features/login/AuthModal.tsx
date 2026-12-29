@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SubmitButton } from '../../components/ui/actions/SubmitButton'
 import { GenericModal } from '../../components/ui/modals/GenericModal'
@@ -8,6 +9,7 @@ import { LoginForm } from './LoginForm'
 interface AuthModalProps {
   open: boolean
   authMode: AuthMode
+  initialEmail: string
   onClose: () => void
   onAuthModeChange: (mode: AuthMode) => void
   onSubmit: () => void
@@ -16,18 +18,28 @@ interface AuthModalProps {
 export function AuthModal({
   open,
   authMode,
+  initialEmail,
   onClose,
   onAuthModeChange,
   onSubmit,
 }: AuthModalProps) {
   const { t } = useTranslation()
   const { loginLoading, googleLoading, registerLoading } = useAuth()
+  const [verificationEmailSent, setVerificationEmailSent] = useState(false)
   const isLogin = authMode === AUTH_MODE.LOGIN
+  const handleClose = () => {
+    setVerificationEmailSent(false)
+    onClose()
+  }
+  const handleAuthModeChange = (mode: AuthMode) => {
+    setVerificationEmailSent(false)
+    onAuthModeChange(mode)
+  }
 
   return (
     <GenericModal
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       eyebrow={t(isLogin ? 'auth.loginEyebrow' : 'auth.createAccountEyebrow')}
       title={t(isLogin ? 'auth.login' : 'auth.createAccount')}
       description={t(
@@ -38,14 +50,17 @@ export function AuthModal({
       content={
         <LoginForm
           authMode={authMode}
-          onAuthModeChange={onAuthModeChange}
+          initialEmail={initialEmail}
+          onAuthModeChange={handleAuthModeChange}
           onSubmit={onSubmit}
           onGoogleSuccess={onSubmit}
+          onRegistrationEmailSent={() => setVerificationEmailSent(true)}
         />
       }
       footer={
         <SubmitButton
           form="login-form"
+          disabled={verificationEmailSent}
           loading={loginLoading || googleLoading || registerLoading}
         >
           {isLogin ? t('auth.login') : t('auth.createAccount')}

@@ -57,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<string | null>(null)
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [authMode, setAuthMode] = useState<AuthMode>('login')
+  const [loginEmail, setLoginEmail] = useState('')
   const [loading, setLoading] = useState(true)
   const [loginLoading, setLoginLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
@@ -135,20 +136,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     endpoint: string,
     email: string,
     password: string,
-    firstName?: string,
-    lastName?: string,
   ): Promise<AuthResponse> => {
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({
-        email,
-        password,
-        ...(firstName !== undefined && lastName !== undefined
-          ? { first_name: firstName, last_name: lastName }
-          : {}),
-      }),
+      body: JSON.stringify({ email, password }),
     })
 
     if (!response.ok) {
@@ -199,18 +192,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     password: string,
     firstName: string,
     lastName: string,
-  ) => {
+  ): Promise<void> => {
     setRegisterLoading(true)
     try {
-      return await authenticate(
-        API_ENDPOINTS.auth.register,
-        email,
-        password,
-        firstName,
-        lastName,
-      )
+      const response = await fetch(API_ENDPOINTS.auth.register, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          password,
+          first_name: firstName,
+          last_name: lastName,
+        }),
+      })
+      if (!response.ok) {
+        throw new AuthRequestError(response.status)
+      }
     } finally {
       setRegisterLoading(false)
+    }
+  }
+
+  const resendVerificationEmail = async (email: string) => {
+    const response = await fetch(API_ENDPOINTS.auth.resendVerification, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    })
+    if (!response.ok) {
+      throw new AuthRequestError(response.status)
     }
   }
 
@@ -264,7 +274,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearAuthenticatedUser()
   }
 
-  const openLogin = () => {
+  const openLogin = (email = '') => {
+    setLoginEmail(email)
     setAuthMode('login')
     setAuthModalOpen(true)
   }
@@ -296,6 +307,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         loginWithGoogle,
         register,
+        resendVerificationEmail,
         updateProfileNames,
         loginLoading,
         googleLoading,
@@ -304,6 +316,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         authModalOpen,
         authMode,
+        loginEmail,
         setAuthMode,
         openLogin,
         openSignup,

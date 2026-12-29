@@ -42,6 +42,23 @@ JWT_SECRET=<at-least-32-random-bytes>
 ```
 
 The database name defaults to `cheffin`. Do not commit `backend/.env`.
+Email verification uses Mailgun. Set these values in `backend/.env`; use the
+authorized-recipient sandbox domain for preview testing:
+
+```dotenv
+MAILGUN_API_KEY=<your Mailgun API key>
+MAILGUN_DOMAIN=<your Mailgun sending domain>
+MAILGUN_FROM_EMAIL=<verified sender address>
+BACKEND_BASE_URL=http://localhost:8000
+FRONTEND_BASE_URL=http://localhost:5173
+```
+
+`BACKEND_BASE_URL` is the public base URL of the API and is used by verification
+links. In production, set it to the deployed backend URL.
+For Mailgun's EU region, set `MAILGUN_API_BASE_URL=https://api.eu.mailgun.net`.
+Registration creates an unverified account and sends a 24-hour verification
+link. Password sign-in is blocked until the link is used; Google sign-in remains
+verified through Google.
 Ingredient-based nutrition estimates use the USDA FoodData Central API. Set
 `USDA_FDC_API_KEY` in `backend/.env` to enable the nutrition lookup.
 Volume amounts use matching USDA portions where available, with limited density
