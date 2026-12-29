@@ -551,6 +551,8 @@
     "prepTime": "{{minutes}} Min.",
     "calorieCount": "{{calories}} kcal",
     "nutritionPerServing": "Nährwerte pro Portion",
+    "nutritionEdit": "Nährwerte bearbeiten",
+    "nutritionDoneEditing": "Nährwertbearbeitung abschließen",
     "nutritionHint": "Die Nährwerte pro Portion werden anhand der Zutatenmengen geschätzt.",
     "nutritionLookupInstructions": "Gib eine ganze Portionszahl und eine Menge für jede Zutat an. Bei zählbaren Zutaten ist die Einheit optional.",
     "nutritionLookupMissingIngredients": "Füge mindestens eine Zutat hinzu, um Nährwerte zu schätzen.",

@@ -551,6 +551,8 @@
     "prepTime": "{{minutes}} min",
     "calorieCount": "{{calories}} kcal",
     "nutritionPerServing": "Nutrition per serving",
+    "nutritionEdit": "Edit nutrition values",
+    "nutritionDoneEditing": "Finish editing nutrition values",
     "nutritionHint": "Nutrition is estimated per serving from the ingredient amounts.",
     "nutritionLookupInstructions": "Enter a whole-number serving count and an amount for every ingredient. Units are optional for countable ingredients.",
     "nutritionLookupMissingIngredients": "Add at least one ingredient to estimate nutrition.",

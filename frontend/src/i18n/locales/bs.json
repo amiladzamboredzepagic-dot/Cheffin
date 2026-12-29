@@ -554,6 +554,8 @@
     "prepTime": "{{minutes}} min",
     "calorieCount": "{{calories}} kcal",
     "nutritionPerServing": "Nutritivne vrijednosti po porciji",
+    "nutritionEdit": "Uredi nutritivne vrijednosti",
+    "nutritionDoneEditing": "Završi uređivanje nutritivnih vrijednosti",
     "nutritionHint": "Nutritivne vrijednosti se procjenjuju po porciji na osnovu količina sastojaka.",
     "nutritionLookupInstructions": "Unesite cijeli broj porcija i količinu za svaki sastojak. Jedinice nisu obavezne za sastojke koji se broje.",
     "nutritionLookupMissingIngredients": "Dodajte barem jedan sastojak za procjenu nutritivnih vrijednosti.",

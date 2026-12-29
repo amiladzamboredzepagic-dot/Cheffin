@@ -1,5 +1,6 @@
-import { Chip } from '@mui/material'
-import { useId } from 'react'
+import { Chip, IconButton } from '@mui/material'
+import { Check, Pencil } from 'lucide-react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormTextField } from '../../../../../components/ui/forms/FormTextField'
 import type { RecipeNutritionInput } from '../../../recipes.graphql'
@@ -7,6 +8,7 @@ import type { RecipeNutritionLookupStatus } from '../../hooks/useRecipeNutrition
 import {
   ManualDetailsGrid,
   ManualRecipePanel,
+  ManualSectionHeading,
   ManualSectionHint,
   ManualSectionTitle,
 } from '../WriteYourOwnRecipe.styles'
@@ -37,12 +39,47 @@ export function RecipeNutritionSection({
 }: RecipeNutritionSectionProps) {
   const { t } = useTranslation()
   const hintId = useId()
+  const [isEditing, setIsEditing] = useState(false)
 
   return (
-    <ManualRecipePanel direction="column" align="stretch" gap={1.75}>
-      <ManualSectionTitle>
-        {t('recipeCreate.nutritionPerServing')}
-      </ManualSectionTitle>
+    <ManualRecipePanel
+      direction="column"
+      align="stretch"
+      gap={1.75}
+      sx={{
+        '& .nutrition-edit-button': {
+          opacity: 0,
+          transition: 'opacity 150ms ease',
+        },
+        '&:hover .nutrition-edit-button, &:focus-within .nutrition-edit-button':
+          { opacity: 1 },
+        '@media (hover: none)': {
+          '& .nutrition-edit-button': { opacity: 1 },
+        },
+      }}
+    >
+      <ManualSectionHeading direction="row" justify="space-between">
+        <ManualSectionTitle>
+          {t('recipeCreate.nutritionPerServing')}
+        </ManualSectionTitle>
+        <IconButton
+          className="nutrition-edit-button"
+          aria-label={t(
+            isEditing
+              ? 'recipeCreate.nutritionDoneEditing'
+              : 'recipeCreate.nutritionEdit',
+          )}
+          disabled={status === 'loading'}
+          onClick={() => setIsEditing((editing) => !editing)}
+          size="small"
+        >
+          {isEditing ? (
+            <Check size={18} aria-hidden="true" />
+          ) : (
+            <Pencil size={17} aria-hidden="true" />
+          )}
+        </IconButton>
+      </ManualSectionHeading>
       <ManualSectionHint id={hintId}>
         {errorMessage ??
           t(
@@ -80,18 +117,20 @@ export function RecipeNutritionSection({
               htmlInput: {
                 min: 0,
                 step,
-                readOnly:
-                  status === 'loading' ||
-                  values.source === 'usda_food_data_central',
                 'aria-describedby': hintId,
               },
             }}
+            disabled={!isEditing || status === 'loading'}
             onChange={(event) => {
-              if (values.source === 'usda_food_data_central') return
+              if (!isEditing || status === 'loading') return
               const rawValue = event.target.value
               const value = rawValue === '' ? null : Number(rawValue)
               if (value === null || Number.isFinite(value)) {
-                onChange({ ...values, [field]: value })
+                onChange({
+                  ...values,
+                  [field]: value,
+                  source: 'creator_entered',
+                })
               }
             }}
           />
